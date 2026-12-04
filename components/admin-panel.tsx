@@ -1,0 +1,533 @@
+"use client";
+
+import { useEffect, useState, type FormEvent } from "react";
+import type { Session } from "@supabase/supabase-js";
+import { supabase } from "@/lib/supabase";
+import type { Product } from "@/lib/products";
+import {
+  fetchOrders,
+  fetchPreorders,
+  deleteProduct,
+  updateOrderStatus,
+  updatePreorderStatus,
+  updateProductStock,
+  upsertProduct,
+  type OrderRow,
+  type PreorderRow,
+} from "@/lib/admin-data";
+import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
+
+type Tab = "stok" | "produk" | "pesanan" | "preorder";
+
+const emptyForm = {
+  name: "",
+  article: "Timeless Stone",
+  gender: "Pria",
+  sleeve: "Lengan Pendek",
+  color: "Hitam",
+  colorHex: "#1a1a1a",
+  price: "169000",
+  images: "/products/detail-neutral.png",
+  sizes: "S, M, L, XL",
+  stock: '{"S": 0, "M": 1, "L": 1}',
+  sizeChart: "[]",
+  description: "",
+};
+
+function slugify(value: string) {
+  return value
+    .toLowerCase()
+    .replace(/'/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/(^-|-$)/g, "");
+}
+
+export function AdminPanel() {
+  const [session, setSession] = useState<Session | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [authError, setAuthError] = useState("");
+  const [tab, setTab] = useState<Tab>("stok");
+  const [products, setProducts] = useState<Product[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [preorders, setPreorders] = useState<PreorderRow[]>([]);
+  const [stockEdits, setStockEdits] = useState<
+    Record<string, Record<string, string>>
+  >({});
+  const [form, setForm] = useState(emptyForm);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!supabase) {
+      setLoading(false);
+      return;
+    }
+    supabase.auth.getSession().then(({ data }) => {
+      setSession(data.session);
+      setEmail(data.session?.user.email ?? "");
+      setLoading(false);
+    });
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, next) => {
+      setSession(next);
+      setEmail(next?.user.email ?? "");
+    });
+    return () => subscription.unsubscribe();
+  }, []);
+
+  async function loadAll() {
+    const [productResult, orderResult, preorderResult] = await Promise.all([
+      fetchProducts(),
+      fetchOrders(),
+      fetchPreorders(),
+    ]);
+    setProducts(productResult);
+    setOrders(orderResult.data);
+    setPreorders(preorderResult.data);
+    const edits: Record<string, Record<string, string>> = {};
+    productResult.forEach((product) => {
+      edits[product.id] = {};
+      product.sizes.forEach((size) => {
+        edits[product.id][size] = String(product.stock[size] ?? 0);
+      });
+    });
+    setStockEdits(edits);
+    const errors = [
+      orderResult.error,
+      preorderResult.error,
+    ].filter(Boolean);
+    setMessage(errors.length ? errors.join(" | ") : "Data dimuat.");
+  }
+
+  useEffect(() => {
+    if (session) void loadAll();
+  }, [session]);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setAuthError("");
+    if (!supabase) {
+      setAuthError("Supabase belum terhubung. Isi .env.local dulu.");
+      return;
+    }
+    const { error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+    if (error) setAuthError(error.message);
+  }
+
+  async function handleSeed() {
+    const result = await seedDemoProducts();
+    setMessage(result.error ?? "Data demo berhasil dimasukkan.");
+    await loadAll();
+  }
+
+  async function handleSaveStock(product: Product) {
+    const stock: Record<string, number> = {};
+    product.sizes.forEach((size) => {
+      const value = Number(stockEdits[product.id]?.[size] ?? 0);
+      stock[size] = Number.isFinite(value) && value >= 0 ? value : 0;
+    });
+    const error = await updateProductStock(product.id, stock);
+    setMessage(error ?? `Stok ${product.name} tersimpan.`);
+    await loadAll();
+  }
+
+  async function handleSaveProduct(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const name = form.name.trim();
+    if (!name) {
+      setMessage("Nama produk wajib diisi.");
+      return;
+    }
+    const slug = slugify(name);
+    const error = await upsertProduct({
+      id: slug,
+      slug,
+      name,
+      article: form.article,
+      gender: form.gender,
+      sleeve: form.sleeve,
+      category: `${form.gender} · ${form.sleeve}`,
+      color: form.color,
+      color_hex: form.colorHex,
+      price: Number(form.price) || 0,
+      images: form.images
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      sizes: form.sizes
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
+      description: form.description,
+      stock: JSON.parse(form.stock || "{}"),
+      size_chart: JSON.parse(form.sizeChart || "[]"),
+      active: true,
+    });
+    setMessage(error ?? `Produk ${name} tersimpan.`);
+    if (!error) setForm(emptyForm);
+    await loadAll();
+  }
+
+  async function handleDeleteProduct(id: string) {
+    if (!window.confirm("Hapus produk ini dari Supabase?")) return;
+    const error = await deleteProduct(id);
+    setMessage(error ?? "Produk dihapus.");
+    await loadAll();
+  }
+
+  if (loading) {
+    return <p className="admin-note">Memuat sesi…</p>;
+  }
+
+  if (!supabase) {
+    return (
+      <p className="admin-note">
+        Supabase belum terhubung. Isi `.env.local` lalu jalankan ulang aplikasi.
+      </p>
+    );
+  }
+
+  if (!session) {
+    return (
+      <form className="admin-login" onSubmit={handleLogin}>
+        <label>
+          Email
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            required
+          />
+        </label>
+        <button type="submit" className="button button-primary">
+          Masuk admin
+        </button>
+        {authError && <p className="admin-error">{authError}</p>}
+      </form>
+    );
+  }
+
+  return (
+    <div className="admin-panel">
+      <div className="admin-top">
+        <div>
+          <p className="eyebrow">Internal</p>
+          <strong>{email}</strong>
+        </div>
+        <button
+          type="button"
+          onClick={() => void supabase?.auth.signOut()}
+          className="admin-signout"
+        >
+          Keluar
+        </button>
+      </div>
+
+      <div className="admin-tabs">
+        {(["stok", "produk", "pesanan", "preorder"] as Tab[]).map((item) => (
+          <button
+            key={item}
+            type="button"
+            className={tab === item ? "active" : ""}
+            onClick={() => setTab(item)}
+          >
+            {item === "stok"
+              ? "Stok"
+              : item === "produk"
+                ? "Produk"
+                : item === "pesanan"
+                  ? "Pesanan"
+                  : "Pre-order"}
+          </button>
+        ))}
+      </div>
+
+      {message && <p className="admin-note">{message}</p>}
+
+      {tab === "stok" && (
+        <section className="admin-section">
+          {products.length === 0 && (
+            <button type="button" onClick={() => void handleSeed()}>
+              Isi data demo dari kode ke Supabase
+            </button>
+          )}
+          {products.map((product) => (
+            <div className="admin-card" key={product.id}>
+              <strong>{product.name}</strong>
+              <div className="admin-stock-grid">
+                {product.sizes.map((size) => (
+                  <label key={size}>
+                    {size}
+                    <input
+                      type="number"
+                      min={0}
+                      value={stockEdits[product.id]?.[size] ?? 0}
+                      onChange={(event) =>
+                        setStockEdits((current) => ({
+                          ...current,
+                          [product.id]: {
+                            ...current[product.id],
+                            [size]: event.target.value,
+                          },
+                        }))
+                      }
+                    />
+                  </label>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => void handleSaveStock(product)}
+              >
+                Simpan stok
+              </button>
+            </div>
+          ))}
+        </section>
+      )}
+
+      {tab === "produk" && (
+        <section className="admin-section">
+          <form className="admin-form" onSubmit={handleSaveProduct}>
+            <label>
+              Nama produk
+              <input
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
+                required
+              />
+            </label>
+            <label>
+              Artikel
+              <select
+                value={form.article}
+                onChange={(e) => setForm({ ...form, article: e.target.value })}
+              >
+                <option>Timeless Stone</option>
+                <option>Olive Army</option>
+              </select>
+            </label>
+            <label>
+              Gender
+              <select
+                value={form.gender}
+                onChange={(e) => setForm({ ...form, gender: e.target.value })}
+              >
+                <option>Pria</option>
+                <option>Wanita</option>
+              </select>
+            </label>
+            <label>
+              Lengan
+              <select
+                value={form.sleeve}
+                onChange={(e) => setForm({ ...form, sleeve: e.target.value })}
+              >
+                <option>Lengan Pendek</option>
+                <option>Lengan Panjang</option>
+              </select>
+            </label>
+            <label>
+              Warna
+              <input
+                value={form.color}
+                onChange={(e) => setForm({ ...form, color: e.target.value })}
+              />
+            </label>
+            <label>
+              Hex warna
+              <input
+                value={form.colorHex}
+                onChange={(e) => setForm({ ...form, colorHex: e.target.value })}
+              />
+            </label>
+            <label>
+              Harga
+              <input
+                type="number"
+                value={form.price}
+                onChange={(e) => setForm({ ...form, price: e.target.value })}
+              />
+            </label>
+            <label className="wide">
+              Gambar (pisah dengan koma)
+              <input
+                value={form.images}
+                onChange={(e) => setForm({ ...form, images: e.target.value })}
+              />
+            </label>
+            <label className="wide">
+              Ukuran (pisah dengan koma)
+              <input
+                value={form.sizes}
+                onChange={(e) => setForm({ ...form, sizes: e.target.value })}
+              />
+            </label>
+            <label className="wide">
+              Stok (JSON)
+              <textarea
+                rows={2}
+                value={form.stock}
+                onChange={(e) => setForm({ ...form, stock: e.target.value })}
+              />
+            </label>
+            <label className="wide">
+              Size chart (JSON)
+              <textarea
+                rows={2}
+                value={form.sizeChart}
+                onChange={(e) =>
+                  setForm({ ...form, sizeChart: e.target.value })
+                }
+              />
+            </label>
+            <label className="wide">
+              Deskripsi
+              <textarea
+                rows={3}
+                value={form.description}
+                onChange={(e) =>
+                  setForm({ ...form, description: e.target.value })
+                }
+              />
+            </label>
+            <button type="submit" className="wide-button">
+              Simpan produk
+            </button>
+          </form>
+
+          <div className="admin-list">
+            {products.map((product) => (
+              <div className="admin-card" key={product.id}>
+                <div>
+                  <strong>{product.name}</strong>
+                  <p>{product.slug}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleDeleteProduct(product.id)}
+                >
+                  Hapus
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {tab === "pesanan" && (
+        <section className="admin-section">
+          {orders.length === 0 ? (
+            <p className="admin-note">Belum ada pesanan.</p>
+          ) : (
+            orders.map((order) => (
+              <div className="admin-card" key={order.id}>
+                <div>
+                  <strong>{order.code}</strong>
+                  <p>
+                    {order.customer_email || "-"} · {order.phone || "-"} · Total{" "}
+                    {order.total}
+                  </p>
+                </div>
+                <div className="admin-status">
+                  <select
+                    defaultValue={order.status}
+                    id={`order-${order.id}`}
+                  >
+                    <option>Menunggu pembayaran</option>
+                    <option>Dibayar</option>
+                    <option>Dikemas</option>
+                    <option>Dikirim</option>
+                    <option>Selesai</option>
+                    <option>Dibatalkan</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void (async () => {
+                        const select = document.getElementById(
+                          `order-${order.id}`,
+                        ) as HTMLSelectElement;
+                        const error = await updateOrderStatus(
+                          order.id,
+                          select.value,
+                        );
+                        setMessage(error ?? "Status pesanan diperbarui.");
+                        await loadAll();
+                      })()
+                    }
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
+      {tab === "preorder" && (
+        <section className="admin-section">
+          {preorders.length === 0 ? (
+            <p className="admin-note">Belum ada pre-order.</p>
+          ) : (
+            preorders.map((order) => (
+              <div className="admin-card" key={order.id}>
+                <div>
+                  <strong>{order.code}</strong>
+                  <p>
+                    {order.product} · {order.size} · {order.qty} pcs ·{" "}
+                    {order.contact}
+                  </p>
+                </div>
+                <div className="admin-status">
+                  <select
+                    defaultValue={order.status}
+                    id={`preorder-${order.id}`}
+                  >
+                    <option>Menunggu kuota produksi</option>
+                    <option>Kuota terpenuhi</option>
+                    <option>Diproduksi</option>
+                    <option>Selesai</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void (async () => {
+                        const select = document.getElementById(
+                          `preorder-${order.id}`,
+                        ) as HTMLSelectElement;
+                        const error = await updatePreorderStatus(
+                          order.id,
+                          select.value,
+                        );
+                        setMessage(error ?? "Status pre-order diperbarui.");
+                        await loadAll();
+                      })()
+                    }
+                  >
+                    Simpan
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </section>
+      )}
+    </div>
+  );
+}

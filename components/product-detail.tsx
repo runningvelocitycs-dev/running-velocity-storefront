@@ -1,0 +1,366 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { formatIDR } from "@/lib/format";
+import { PREORDER_RULE, savePreorder } from "@/lib/preorders";
+import {
+  hasWidePreview,
+  usesNaturalGallery,
+  type Product,
+  type Size,
+} from "@/lib/products";
+import { useCart } from "./cart-provider";
+
+export function ProductDetail({ product }: { product: Product }) {
+  const { add } = useCart();
+  const [activeImage, setActiveImage] = useState(0);
+  const [size, setSize] = useState<Size>(product.sizes[0] ?? "M");
+  const [qty, setQty] = useState(1);
+  const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [preorder, setPreorder] = useState(false);
+  const [preorderContact, setPreorderContact] = useState("");
+  const [preorderError, setPreorderError] = useState("");
+  const [preorderSaved, setPreorderSaved] = useState<string | null>(null);
+  const widePreview = hasWidePreview(product);
+  const naturalGallery = usesNaturalGallery(product);
+  const stock = product.stock[size] ?? 0;
+  const needsPreorder = stock === 0;
+  const maxQty = needsPreorder ? 10 : Math.max(1, stock);
+
+  async function handleAdd() {
+    setPreorderError("");
+
+    if (needsPreorder) {
+      if (!preorder) return;
+      const contact = preorderContact.trim();
+      if (!contact) {
+        setPreorderError(
+          "Isi email atau nomor HP agar kami bisa mengabari saat kuota terpenuhi.",
+        );
+        return;
+      }
+      const entry = await savePreorder({
+        product: product.name,
+        article: product.article,
+        size,
+        qty,
+        contact,
+      });
+      setPreorderSaved(entry.id);
+      return;
+    }
+
+    add(product, size, Math.min(qty, stock));
+    setPreorderSaved(null);
+  }
+
+  useEffect(() => {
+    if (!sizeGuideOpen) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setSizeGuideOpen(false);
+    };
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [sizeGuideOpen]);
+
+  return (
+    <div className="container detail-page">
+      <nav className="breadcrumb" aria-label="Breadcrumb">
+        <Link href="/">Home</Link>
+        <span>/</span>
+        <Link href="/#shop">Shop</Link>
+        <span>/</span>
+        <span>{product.name}</span>
+      </nav>
+
+      <div className="detail-layout">
+        <div className="detail-gallery">
+          <div
+            className={`detail-main-image ${
+              naturalGallery ? "olive-natural" : widePreview ? "wide" : ""
+            }`}
+          >
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={product.images[activeImage]} alt={product.name} />
+          </div>
+          <div className="detail-thumbs">
+            {product.images.map((image, index) => (
+              <button
+                key={`${image}-${index}`}
+                type="button"
+                className={`${index === activeImage ? "active" : ""} ${
+                  naturalGallery ? "olive-natural" : widePreview ? "wide" : ""
+                }`}
+                onClick={() => setActiveImage(index)}
+                aria-label={`Lihat foto ${index + 1}`}
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={image} alt="" />
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="detail-info">
+          <p className="eyebrow">{product.category}</p>
+          <h1>{product.name}</h1>
+          <p className="detail-price">{formatIDR(product.price)}</p>
+
+          <div className="detail-color">
+            <span className="color-dot" style={{ backgroundColor: product.colorHex }} />
+            Warna: <strong>{product.color}</strong>
+          </div>
+
+          <div className="option-block">
+            <div className="option-head">
+              <span>Ukuran</span>
+              <button
+                type="button"
+                className="size-guide-link"
+                aria-haspopup="dialog"
+                onClick={() => setSizeGuideOpen(true)}
+              >
+                Size guide
+              </button>
+            </div>
+            <div className="size-options">
+              {product.sizes.map((option) => {
+                const optionStock = product.stock[option] ?? 0;
+                return (
+                  <button
+                    key={option}
+                    type="button"
+                    className={`${size === option ? "active" : ""} ${
+                      optionStock === 0 ? "out-of-stock" : ""
+                    }`}
+                    onClick={() => {
+                      setSize(option);
+                      setQty(1);
+                      setPreorder(false);
+                      setPreorderError("");
+                      setPreorderSaved(null);
+                    }}
+                  >
+                    {option}
+                    {optionStock === 0 && (
+                      <span className="size-po">PO</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className={`stock-info ${needsPreorder ? "is-empty" : ""}`}>
+              {needsPreorder
+                ? "Stok habis · ukuran ini bisa dipesan dengan pre-order"
+                : `Stok tersedia: ${stock} pcs`}
+            </p>
+          </div>
+
+          <div className="option-block">
+            <div className="option-head">
+              <span>Jumlah</span>
+            </div>
+            <div className="qty-stepper">
+              <button
+                type="button"
+                onClick={() => setQty((value) => Math.max(1, value - 1))}
+                aria-label="Kurangi jumlah"
+              >
+                -
+              </button>
+              <span>{qty}</span>
+              <button
+                type="button"
+                onClick={() => setQty((value) => Math.min(maxQty, value + 1))}
+                aria-label="Tambah jumlah"
+              >
+                +
+              </button>
+            </div>
+          </div>
+
+          {needsPreorder && (
+            <div className="preorder-box">
+              <strong>Stok habis? Tetap bisa pesan</strong>
+              <p>{PREORDER_RULE}</p>
+              <label className="preorder-check">
+                <input
+                  type="checkbox"
+                  checked={preorder}
+                  onChange={(event) => {
+                    setPreorder(event.target.checked);
+                    setPreorderError("");
+                    setPreorderSaved(null);
+                  }}
+                />
+                Pesan ukuran ini dengan pre-order
+              </label>
+              {preorder && (
+                <label className="preorder-contact">
+                  <span>Email / nomor HP untuk pemberitahuan</span>
+                  <input
+                    type="text"
+                    value={preorderContact}
+                    onChange={(event) => setPreorderContact(event.target.value)}
+                    placeholder="Contoh: 0899xxxxxxx"
+                  />
+                </label>
+              )}
+              {preorderError && (
+                <p className="preorder-error">{preorderError}</p>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="button button-primary button-full detail-add"
+            onClick={handleAdd}
+            disabled={needsPreorder && !preorder}
+          >
+            {needsPreorder
+              ? preorder
+                ? "Pre-order sekarang"
+                : "Centang pre-order dulu"
+              : "Tambah ke keranjang"}
+          </button>
+
+          {preorderSaved && (
+            <p className="preorder-success" role="status">
+              Pre-order {preorderSaved} tersimpan. Data bisa dilihat di menu
+              &nbsp;Data preorder.
+            </p>
+          )}
+
+          <p className="detail-shipping">
+            Dikirim dari Cimahi &middot; Ongkir mengikuti alamat tujuan.
+          </p>
+
+          <div className="detail-description">
+            <h2>Deskripsi</h2>
+            {product.description.split("\n\n").map((paragraph) => (
+              <p key={paragraph}>{paragraph}</p>
+            ))}
+          </div>
+
+          <div className="size-table-wrap">
+            {product.gender === "Wanita" ? (
+              <div className="size-chart-poster">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/products/size-chart-wanita.png"
+                  alt="Size chart jersey wanita Running Velocity"
+                />
+              </div>
+            ) : (
+              <>
+                <h2>Size chart</h2>
+                <table className="size-table">
+                  <thead>
+                    <tr>
+                      <th>Size</th>
+                      <th>Chest (cm)</th>
+                      <th>Length (cm)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {product.sizeChart.map((row) => (
+                      <tr key={row.size}>
+                        <td>{row.size}</td>
+                        <td>{row.chest}</td>
+                        <td>{row.length}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <p className="size-note">
+                  Toleransi &plusmn;1&ndash;1,5 cm. Lebar dada diukur pit to pit.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {sizeGuideOpen && (
+        <div className="size-guide-layer is-open">
+          <button
+            type="button"
+            className="size-guide-overlay"
+            aria-label="Tutup size guide"
+            onClick={() => setSizeGuideOpen(false)}
+          />
+          <div
+            className="size-guide-dialog"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="size-guide-title"
+          >
+            <div className="size-guide-head">
+              <div>
+                <p className="eyebrow">Panduan ukuran</p>
+                <h2 id="size-guide-title">Size chart</h2>
+                <p className="size-guide-sub">
+                  {product.gender} &middot; Running Jersey
+                </p>
+              </div>
+              <button
+                type="button"
+                className="icon-button"
+                onClick={() => setSizeGuideOpen(false)}
+                aria-label="Tutup size guide"
+                autoFocus
+              >
+                &times;
+              </button>
+            </div>
+
+            {product.gender === "Wanita" ? (
+              <div className="size-guide-image">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/products/size-chart-wanita.png"
+                  alt="Size chart jersey wanita Running Velocity"
+                />
+              </div>
+            ) : (
+              <>
+                <table className="size-table">
+                  <thead>
+                    <tr>
+                      <th>Size</th>
+                      <th>Chest (cm)</th>
+                      <th>Length (cm)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {product.sizeChart.map((row) => (
+                      <tr key={row.size}>
+                        <td>{row.size}</td>
+                        <td>{row.chest}</td>
+                        <td>{row.length}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+
+                <p className="size-note">
+                  Toleransi &plusmn;1&ndash;1,5 cm. Lebar dada diukur pit to pit.
+                </p>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

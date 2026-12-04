@@ -1,0 +1,224 @@
+-- Running Velocity — schema Supabase untuk data internal
+-- Jalankan seluruh isi file ini di Supabase Dashboard > SQL Editor > New query.
+
+create extension if not exists pgcrypto;
+
+-- ---------------------------------------------------------------------------
+-- 1. Daftar email yang boleh mengakses halaman admin
+--    Ganti email di bawah dengan email admin kamu, lalu buat user dengan email
+--    yang SAMA di Supabase Authentication > Users.
+-- ---------------------------------------------------------------------------
+create table if not exists public.admin_emails (
+  email text primary key
+);
+
+insert into public.admin_emails (email)
+values
+  ('runningvelocity.cs@gmail.com'),
+  ('runningvelocuity.cs@gmail.com')
+on conflict (email) do nothing;
+
+-- ---------------------------------------------------------------------------
+-- 2. Tabel produk (katalog + stok). Baris di sini yang akan diedit admin.
+--    `stock` berisi peta ukuran -> jumlah, contoh: {"M": 2, "L": 1}
+-- ---------------------------------------------------------------------------
+create table if not exists public.products (
+  id text primary key,
+  slug text not null unique,
+  name text not null,
+  article text not null,
+  gender text not null,
+  sleeve text not null,
+  category text,
+  color text,
+  color_hex text,
+  price integer not null default 0,
+  images jsonb not null default '[]'::jsonb,
+  sizes jsonb not null default '[]'::jsonb,
+  description text,
+  stock jsonb not null default '{}'::jsonb,
+  size_chart jsonb not null default '[]'::jsonb,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- 3. Pesanan checkout
+-- ---------------------------------------------------------------------------
+create table if not exists public.orders (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  customer_email text,
+  phone text,
+  address jsonb not null default '{}'::jsonb,
+  items jsonb not null default '[]'::jsonb,
+  subtotal integer not null default 0,
+  shipping integer not null default 0,
+  discount integer not null default 0,
+  total integer not null default 0,
+  payment_method text not null default 'qris',
+  status text not null default 'Menunggu pembayaran',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- 4. Pre-order (dari pembeli, terkumpul terpusat)
+-- ---------------------------------------------------------------------------
+create table if not exists public.preorders (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,
+  product text not null,
+  slug text,
+  article text,
+  size text not null,
+  qty integer not null default 1,
+  contact text not null,
+  status text not null default 'Menunggu kuota produksi',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+-- ---------------------------------------------------------------------------
+-- 5. updated_at otomatis
+-- ---------------------------------------------------------------------------
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_products_updated_at on public.products;
+create trigger trg_products_updated_at
+before update on public.products
+for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_orders_updated_at on public.orders;
+create trigger trg_orders_updated_at
+before update on public.orders
+for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_preorders_updated_at on public.preorders;
+create trigger trg_preorders_updated_at
+before update on public.preorders
+for each row execute function public.set_updated_at();
+
+-- ---------------------------------------------------------------------------
+-- 6. Cek admin berdasarkan email user yang login
+-- ---------------------------------------------------------------------------
+create or replace function public.is_admin()
+returns boolean
+language sql
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.admin_emails
+    where lower(email) = lower(coalesce(auth.email(), ''))
+  );
+$$;
+
+-- ---------------------------------------------------------------------------
+-- 7. Row Level Security
+--    - products: boleh dibaca semua, ditulis hanya admin
+--    - orders/preorders: pembeli boleh mengirim, hanya admin yang boleh baca/ubah
+-- ---------------------------------------------------------------------------
+alter table public.products enable row level security;
+alter table public.orders enable row level security;
+alter table public.preorders enable row level security;
+alter table public.admin_emails enable row level security;
+
+drop policy if exists "products_public_read" on public.products;
+create policy "products_public_read"
+on public.products for select
+to anon, authenticated
+using (true);
+
+drop policy if exists "products_admin_insert" on public.products;
+create policy "products_admin_insert"
+on public.products for insert
+to authenticated
+with check (public.is_admin());
+
+drop policy if exists "products_admin_update" on public.products;
+create policy "products_admin_update"
+on public.products for update
+to authenticated
+using (public.is_admin())
+with check (public.is_admin());
+
+drop policy if exists "products_admin_delete" on public.products;
+create policy "products_admin_delete"
+on public.products for delete
+to authenticated
+using (public.is_admin());
+
+drop policy if exists "orders_public_insert" on public.orders;
+create policy "orders_public_insert"
+on public.orders for insert
+to anon
+with check (true);
+
+drop policy if exists "orders_admin_read" on public.orders;
+create policy "orders_admin_read"
+on public.orders for select
+to authenticated
+using (public.is_admin());
+
+drop policy if exists "orders_admin_update" on public.orders;
+create policy "orders_admin_update"
+on public.orders for update
+to authenticated
+using (public.is_admin())
+with check (public.is_admin());
+
+drop policy if exists "preorders_public_insert" on public.preorders;
+create policy "preorders_public_insert"
+on public.preorders for insert
+to anon
+with check (true);
+
+drop policy if exists "preorders_admin_read" on public.preorders;
+create policy "preorders_admin_read"
+on public.preorders for select
+to authenticated
+using (public.is_admin());
+
+drop policy if exists "preorders_admin_update" on public.preorders;
+create policy "preorders_admin_update"
+on public.preorders for update
+to authenticated
+using (public.is_admin())
+with check (public.is_admin());
+
+-- ---------------------------------------------------------------------------
+-- 8. Hak akses
+-- ---------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+
+grant select on public.products to anon, authenticated;
+grant insert, update, delete on public.products to authenticated;
+
+grant insert on public.orders to anon;
+grant select, update on public.orders to authenticated;
+
+grant insert on public.preorders to anon;
+grant select, update on public.preorders to authenticated;
+
+grant execute on function public.is_admin() to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
+-- 9. Index
+-- ---------------------------------------------------------------------------
+create index if not exists idx_products_active on public.products (active);
+create index if not exists idx_products_article on public.products (article);
+create index if not exists idx_orders_created_at on public.orders (created_at desc);
+create index if not exists idx_orders_status on public.orders (status);
+create index if not exists idx_preorders_created_at on public.preorders (created_at desc);
+create index if not exists idx_preorders_article on public.preorders (article);
