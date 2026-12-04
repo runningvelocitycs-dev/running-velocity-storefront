@@ -200,7 +200,7 @@ export function OrderDetail({ code }: { code: string }) {
               type="text"
               value={paymentCode}
               onChange={(event) => setPaymentCode(event.target.value)}
-              placeholder="Contoh: TPIBWV123"
+              placeholder="Contoh: TPIBWV123456"
               required
             />
           </label>

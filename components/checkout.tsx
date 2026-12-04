@@ -113,7 +113,7 @@ export function Checkout() {
     setSaveError(null);
 
     const data = new FormData(event.currentTarget);
-    const code = `TPIBWV${Math.floor(100 + Math.random() * 900)}`;
+    const code = `TPIBWV${Math.floor(100000 + Math.random() * 900000)}`;
     const order = {
       code,
       customer_email: String(data.get("email") ?? ""),

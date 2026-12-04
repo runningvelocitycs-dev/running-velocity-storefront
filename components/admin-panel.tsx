@@ -555,7 +555,7 @@ export function AdminPanel() {
             <div className="admin-status">
               <input
                 type="text"
-                placeholder="ID pesanan, mis. TPIBWV123"
+                placeholder="ID pesanan, mis. TPIBWV123456"
                 value={paymentCode}
                 onChange={(event) => setPaymentCode(event.target.value)}
               />
