@@ -150,7 +150,7 @@ export function Checkout() {
         return;
       }
       clear();
-      router.push(`/orders/${code}`);
+      router.push(`/orders/detail?code=${encodeURIComponent(code)}`);
       return;
     }
     setSubmitted(true);

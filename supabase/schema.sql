@@ -162,7 +162,7 @@ using (public.is_admin());
 drop policy if exists "orders_public_insert" on public.orders;
 create policy "orders_public_insert"
 on public.orders for insert
-to anon
+to anon, authenticated
 with check (true);
 
 drop policy if exists "orders_admin_read" on public.orders;
@@ -181,7 +181,7 @@ with check (public.is_admin());
 drop policy if exists "preorders_public_insert" on public.preorders;
 create policy "preorders_public_insert"
 on public.preorders for insert
-to anon
+to anon, authenticated
 with check (true);
 
 drop policy if exists "preorders_admin_read" on public.preorders;
@@ -205,10 +205,10 @@ grant usage on schema public to anon, authenticated;
 grant select on public.products to anon, authenticated;
 grant insert, update, delete on public.products to authenticated;
 
-grant insert on public.orders to anon;
+grant insert on public.orders to anon, authenticated;
 grant select, update on public.orders to authenticated;
 
-grant insert on public.preorders to anon;
+grant insert on public.preorders to anon, authenticated;
 grant select, update on public.preorders to authenticated;
 
 grant execute on function public.is_admin() to anon, authenticated;

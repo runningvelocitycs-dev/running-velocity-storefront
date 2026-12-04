@@ -61,7 +61,7 @@ alter table public.payment_confirmations enable row level security;
 drop policy if exists "payment_confirmations_public_insert" on public.payment_confirmations;
 create policy "payment_confirmations_public_insert"
 on public.payment_confirmations for insert
-to anon
+to anon, authenticated
 with check (true);
 
 drop policy if exists "payment_confirmations_admin_read" on public.payment_confirmations;
@@ -77,7 +77,7 @@ to authenticated
 using (public.is_admin())
 with check (public.is_admin());
 
-grant insert on public.payment_confirmations to anon;
+grant insert on public.payment_confirmations to anon, authenticated;
 grant select, update on public.payment_confirmations to authenticated;
 
 create index if not exists idx_payment_confirmations_order_code

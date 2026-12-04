@@ -232,7 +232,7 @@ export function OrderDetail({ code }: { code: string }) {
       <div className="order-detail-actions">
         {order.payment_status === "Dibayar" && (
           <Link
-            href={`/invoices/${order.code}`}
+            href={`/invoices/detail?code=${encodeURIComponent(order.code)}`}
             className="button button-primary button-full"
           >
             Lihat &amp; unduh invoice

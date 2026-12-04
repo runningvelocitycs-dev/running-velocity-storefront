@@ -37,7 +37,10 @@ export function Invoice({ code }: { code: string }) {
         <button type="button" onClick={() => window.print()} className="button button-primary">
           Cetak / simpan PDF
         </button>
-        <Link href={`/orders/${order.code}`} className="order-detail-link">
+        <Link
+          href={`/orders/detail?code=${encodeURIComponent(order.code)}`}
+          className="order-detail-link"
+        >
           Kembali ke pesanan
         </Link>
       </div>
