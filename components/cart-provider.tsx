@@ -28,6 +28,7 @@ type CartContextValue = {
   add: (product: Product, size: Size, qty?: number) => void;
   setQty: (key: string, qty: number) => void;
   remove: (key: string) => void;
+  clear: () => void;
 };
 
 const CartContext = createContext<CartContextValue | null>(null);
@@ -62,6 +63,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     setItems((current) => current.filter((item) => item.key !== key));
   }, []);
 
+  const clear = useCallback(() => {
+    setItems([]);
+  }, []);
+
   useEffect(() => {
     if (!isOpen) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -85,8 +90,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       add,
       setQty,
       remove,
+      clear,
     }),
-    [items, isOpen, add, setQty, remove],
+    [items, isOpen, add, setQty, remove, clear],
   );
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

@@ -3,12 +3,17 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase";
+import { formatIDR } from "@/lib/format";
 import type { Product } from "@/lib/products";
 import {
   fetchOrders,
   fetchPreorders,
+  fetchPaymentConfirmations,
   deleteProduct,
   updateOrderStatus,
+  updatePaymentConfirmation,
+  updateOrderPaymentStatus,
+  type PaymentConfirmationRow,
   updatePreorderStatus,
   updateProductStock,
   upsertProduct,
@@ -17,7 +22,7 @@ import {
 } from "@/lib/admin-data";
 import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 
-type Tab = "stok" | "produk" | "pesanan" | "preorder";
+type Tab = "stok" | "produk" | "pesanan" | "preorder" | "pembayaran";
 
 const emptyForm = {
   name: "",
@@ -52,6 +57,9 @@ export function AdminPanel() {
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [preorders, setPreorders] = useState<PreorderRow[]>([]);
+  const [payments, setPayments] = useState<PaymentConfirmationRow[]>([]);
+  const [paymentCode, setPaymentCode] = useState("");
+  const [paymentStatus, setPaymentStatus] = useState("Dibayar");
   const [stockEdits, setStockEdits] = useState<
     Record<string, Record<string, string>>
   >({});
@@ -78,14 +86,17 @@ export function AdminPanel() {
   }, []);
 
   async function loadAll() {
-    const [productResult, orderResult, preorderResult] = await Promise.all([
-      fetchProducts(),
-      fetchOrders(),
-      fetchPreorders(),
-    ]);
+    const [productResult, orderResult, preorderResult, paymentResult] =
+      await Promise.all([
+        fetchProducts(),
+        fetchOrders(),
+        fetchPreorders(),
+        fetchPaymentConfirmations(),
+      ]);
     setProducts(productResult);
     setOrders(orderResult.data);
     setPreorders(preorderResult.data);
+    setPayments(paymentResult.data);
     const edits: Record<string, Record<string, string>> = {};
     productResult.forEach((product) => {
       edits[product.id] = {};
@@ -97,6 +108,7 @@ export function AdminPanel() {
     const errors = [
       orderResult.error,
       preorderResult.error,
+      paymentResult.error,
     ].filter(Boolean);
     setMessage(errors.length ? errors.join(" | ") : "Data dimuat.");
   }
@@ -238,22 +250,26 @@ export function AdminPanel() {
       </div>
 
       <div className="admin-tabs">
-        {(["stok", "produk", "pesanan", "preorder"] as Tab[]).map((item) => (
-          <button
-            key={item}
-            type="button"
-            className={tab === item ? "active" : ""}
-            onClick={() => setTab(item)}
-          >
-            {item === "stok"
-              ? "Stok"
-              : item === "produk"
-                ? "Produk"
-                : item === "pesanan"
-                  ? "Pesanan"
-                  : "Pre-order"}
-          </button>
-        ))}
+        {(["stok", "produk", "pesanan", "preorder", "pembayaran"] as Tab[]).map(
+          (item) => (
+            <button
+              key={item}
+              type="button"
+              className={tab === item ? "active" : ""}
+              onClick={() => setTab(item)}
+            >
+              {item === "stok"
+                ? "Stok"
+                : item === "produk"
+                  ? "Produk"
+                  : item === "pesanan"
+                    ? "Pesanan"
+                    : item === "preorder"
+                      ? "Pre-order"
+                      : "Pembayaran"}
+            </button>
+          ),
+        )}
       </div>
 
       {message && <p className="admin-note">{message}</p>}
@@ -523,6 +539,90 @@ export function AdminPanel() {
                     Simpan
                   </button>
                 </div>
+              </div>
+            ))
+          )}
+        </section>
+      )}
+
+      {tab === "pembayaran" && (
+        <section className="admin-section">
+          <div className="admin-card">
+            <div>
+              <strong>Update status pembayaran</strong>
+              <p>Cocokkan status dengan ID pesanan pembeli.</p>
+            </div>
+            <div className="admin-status">
+              <input
+                type="text"
+                placeholder="ID pesanan, mis. TPIBWV123"
+                value={paymentCode}
+                onChange={(event) => setPaymentCode(event.target.value)}
+              />
+              <select
+                value={paymentStatus}
+                onChange={(event) => setPaymentStatus(event.target.value)}
+              >
+                <option>Belum dibayar</option>
+                <option>Menunggu verifikasi admin</option>
+                <option>Dibayar</option>
+                <option>Ditolak</option>
+              </select>
+              <button
+                type="button"
+                onClick={() =>
+                  void (async () => {
+                    const code = paymentCode.trim();
+                    if (!code) {
+                      setMessage("ID pesanan wajib diisi.");
+                      return;
+                    }
+                    const error = await updateOrderPaymentStatus(code, paymentStatus);
+                    setMessage(error ?? `Status ${code} diperbarui.`);
+                    await loadAll();
+                  })()
+                }
+              >
+                Simpan
+              </button>
+            </div>
+          </div>
+
+          {payments.length === 0 ? (
+            <p className="admin-note">Belum ada konfirmasi pembayaran masuk.</p>
+          ) : (
+            payments.map((payment) => (
+              <div className="admin-card" key={payment.id}>
+                <div>
+                  <strong>{payment.order_code}</strong>
+                  <p>
+                    {payment.payer_name || "-"} · {formatIDR(payment.amount)} ·{" "}
+                    {new Date(payment.created_at).toLocaleString("id-ID")}
+                  </p>
+                  {payment.note && <p>{payment.note}</p>}
+                  <p>Status: {payment.status}</p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() =>
+                    void (async () => {
+                      const error = await updatePaymentConfirmation(
+                        payment.id,
+                        "Terverifikasi admin",
+                      );
+                      if (!error) {
+                        await updateOrderPaymentStatus(
+                          payment.order_code,
+                          "Dibayar",
+                        );
+                      }
+                      setMessage(error ?? "Pembayaran diverifikasi.");
+                      await loadAll();
+                    })()
+                  }
+                >
+                  Setujui
+                </button>
               </div>
             ))
           )}

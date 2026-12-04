@@ -93,6 +93,48 @@ export async function upsertProduct(row: Record<string, unknown>) {
   return error?.message ?? null;
 }
 
+export type PaymentConfirmationRow = {
+  id: string;
+  order_code: string;
+  payer_name: string | null;
+  amount: number;
+  note: string | null;
+  status: string;
+  created_at: string;
+};
+
+export async function fetchPaymentConfirmations(): Promise<
+  Result<PaymentConfirmationRow>
+> {
+  if (!supabase) return { data: [], error: "Supabase belum terhubung" };
+  const { data, error } = await supabase
+    .from("payment_confirmations")
+    .select("*")
+    .order("created_at", { ascending: false });
+  return {
+    data: (data as PaymentConfirmationRow[]) ?? [],
+    error: error?.message ?? null,
+  };
+}
+
+export async function updatePaymentConfirmation(id: string, status: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase
+    .from("payment_confirmations")
+    .update({ status })
+    .eq("id", id);
+  return error?.message ?? null;
+}
+
+export async function updateOrderPaymentStatus(code: string, status: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase
+    .from("orders")
+    .update({ payment_status: status })
+    .eq("code", code);
+  return error?.message ?? null;
+}
+
 export async function deleteProduct(id: string) {
   if (!supabase) return "Supabase belum terhubung";
   const { error } = await supabase.from("products").delete().eq("id", id);

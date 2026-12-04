@@ -1,11 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { formatIDR } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { hasWidePreview } from "@/lib/products";
+import { regions } from "@/lib/regions";
 import { useCart } from "./cart-provider";
+import { QrisImage } from "./qris-image";
 
 const paymentMethods = [
   { id: "qris", badge: "QRIS", label: "QRIS", hint: "Scan dari aplikasi apa pun" },
@@ -17,12 +20,20 @@ const shippingOrigin =
   "Jl. Gn. Rahayu Regency, Pasirkaliki, Kec. Cimahi Utara, Kota Cimahi, Jawa Barat 40514, Indonesia";
 
 const couriers = [
-  { id: "jne", name: "JNE Reguler", eta: "2–4 hari kerja" },
-  { id: "tiki", name: "TIKI Reguler", eta: "3–5 hari kerja" },
-  { id: "sicapat", name: "SiCepat REG", eta: "2–3 hari kerja" },
+  { id: "jne", name: "JNE", etaReguler: "2–4 hari kerja", etaCepat: "1 hari" },
+  { id: "tiki", name: "TIKI", etaReguler: "3–5 hari kerja", etaCepat: "1–2 hari" },
+  { id: "sicapat", name: "SiCepat", etaReguler: "2–3 hari kerja", etaCepat: "1 hari" },
 ] as const;
 
 type CourierId = (typeof couriers)[number]["id"];
+type ServiceId = "reguler" | "cepat";
+
+const serviceLabel: Record<ServiceId, string> = {
+  reguler: "Reguler",
+  cepat: "Cepat",
+};
+
+const INSURANCE_COST = 2500;
 
 const shippingZones = {
   lokal: {
@@ -66,42 +77,15 @@ function getShippingZone(
   return "luar";
 }
 
-function QrArt() {
-  const size = 13;
-  const cells = [];
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      const inCorner =
-        (x < 4 && y < 4) ||
-        (x > size - 5 && y < 4) ||
-        (x < 4 && y > size - 5);
-      const cornerOn =
-        inCorner &&
-        (x === 0 || x === 3 || y === 0 || y === 3 ||
-          (x >= 1 && x <= 2 && y >= 1 && y <= 2));
-      const bodyOn = !inCorner && (x * 5 + y * 7 + x * y) % 3 === 0;
-
-      if (cornerOn || bodyOn) {
-        cells.push(<rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" />);
-      }
-    }
-  }
-
-  return (
-    <svg viewBox="0 0 13 13" role="img" aria-label="Contoh kode QRIS" fill="#141414">
-      <rect width="13" height="13" fill="#fff" />
-      {cells}
-    </svg>
-  );
-}
-
 export function Checkout() {
-  const { items, subtotal } = useCart();
+  const { items, subtotal, clear } = useCart();
+  const router = useRouter();
   const [city, setCity] = useState("");
   const [postalCode, setPostalCode] = useState("");
   const [fullAddress, setFullAddress] = useState("");
   const [courier, setCourier] = useState<CourierId>("jne");
+  const [service, setService] = useState<ServiceId>("reguler");
+  const [insurance, setInsurance] = useState(false);
   const [voucher, setVoucher] = useState("");
   const [voucherApplied, setVoucherApplied] = useState(false);
   const [voucherNote, setVoucherNote] = useState("");
@@ -114,10 +98,13 @@ export function Checkout() {
   const addressReady =
     fullAddress.trim().length > 0 && /^\d{5}$/.test(postalCode.trim());
   const zone = getShippingZone(city, fullAddress, postalCode);
-  const shipping = addressReady ? shippingZones[zone].prices[courier] : 0;
+  const baseShipping = shippingZones[zone].prices[courier];
+  const serviceFee = service === "cepat" ? 5000 : 0;
+  const insuranceFee = insurance ? INSURANCE_COST : 0;
+  const shipping = addressReady ? baseShipping + serviceFee + insuranceFee : 0;
   const shippingOptions = couriers.map((item) => ({
     ...item,
-    price: shippingZones[zone].prices[item.id],
+    price: shippingZones[zone].prices[item.id] + serviceFee + insuranceFee,
   }));
   const total = Math.max(0, subtotal + (addressReady ? shipping : 0) - discount);
 
@@ -126,8 +113,9 @@ export function Checkout() {
     setSaveError(null);
 
     const data = new FormData(event.currentTarget);
+    const code = `TPIBWV${Math.floor(100 + Math.random() * 900)}`;
     const order = {
-      code: `NVR-${Date.now().toString(36).toUpperCase()}`,
+      code,
       customer_email: String(data.get("email") ?? ""),
       phone: String(data.get("phone") ?? ""),
       address: {
@@ -148,11 +136,22 @@ export function Checkout() {
       total,
       payment_method: "qris",
       status: "Menunggu pembayaran",
+      payment_status: "Belum dibayar",
+      shipping_courier: couriers.find((item) => item.id === courier)?.name ?? "JNE",
+      shipping_service: serviceLabel[service],
+      shipping_insurance: insurance,
     };
 
     if (supabase) {
       const { error } = await supabase.from("orders").insert(order);
-      if (error) setSaveError(error.message);
+      if (error) {
+        setSaveError(error.message);
+        setSubmitted(true);
+        return;
+      }
+      clear();
+      router.push(`/orders/${code}`);
+      return;
     }
     setSubmitted(true);
   }
@@ -239,15 +238,21 @@ export function Checkout() {
               </label>
 
               <label className="rv-field">
-                <span>Kota / kecamatan</span>
+                <span>Kota dan kecamatan</span>
                 <input
                   name="city"
                   type="text"
-                  placeholder="Contoh: Bandung, Coblong"
+                  list="rv-regions"
+                  placeholder="Cari: Bandung Kidul, Bandung"
                   value={city}
                   onChange={(event) => setCity(event.target.value)}
                   required
                 />
+                <datalist id="rv-regions">
+                  {regions.map((region) => (
+                    <option key={region} value={region} />
+                  ))}
+                </datalist>
               </label>
 
               <label className="rv-field">
@@ -302,11 +307,51 @@ export function Checkout() {
                         &rarr;
                       </span>
                       <strong>{option.name}</strong>
-                      <small>{option.eta}</small>
+                      <small>
+                        {service === "reguler" ? option.etaReguler : option.etaCepat}
+                      </small>
                       <b>{formatIDR(option.price)}</b>
                     </button>
                   ))}
                 </div>
+
+                <div className="rv-service">
+                  <p className="rv-service-title">Layanan pengiriman</p>
+                  <div className="rv-service-options">
+                    {(["reguler", "cepat"] as ServiceId[]).map((option) => (
+                      <button
+                        key={option}
+                        type="button"
+                        className={service === option ? "active" : ""}
+                        onClick={() => setService(option)}
+                        aria-pressed={service === option}
+                      >
+                        <strong>{serviceLabel[option]}</strong>
+                        <small>
+                          {option === "reguler"
+                            ? "Lebih hemat"
+                            : `+ ${formatIDR(5000)} · lebih cepat`}
+                        </small>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <label className="rv-insurance">
+                  <input
+                    type="checkbox"
+                    checked={insurance}
+                    onChange={(event) => setInsurance(event.target.checked)}
+                  />
+                  <span>
+                    <strong>Pengembalian penuh dengan asuransi</strong>
+                    <small>
+                      Lindungi pesanan dengan asuransi pengembalian dana penuh
+                    </small>
+                  </span>
+                  <b>+ {formatIDR(INSURANCE_COST)}</b>
+                </label>
+
                 <p className="rv-hint rv-ship-note">
                   Ongkir dihitung dari Cimahi ke alamat kamu (
                   {shippingZones[zone].label}).
@@ -348,12 +393,12 @@ export function Checkout() {
             </div>
 
             <div className="rv-qris">
-              <QrArt />
+              <QrisImage />
               <div>
-                <strong>QRIS siap dipakai</strong>
+                <strong>Bayar dengan QRIS Bank Blu</strong>
                 <p>
-                  Kode ini hanya contoh. QR asli muncul setelah pembayaran tersambung
-                  ke penyedia gateway.
+                  No. rekening: <strong>009327280009</strong>. Scan QR setelah
+                  pesanan dibuat, lalu konfirmasi pembayaran dengan ID pesanan kamu.
                 </p>
               </div>
             </div>
@@ -433,7 +478,7 @@ export function Checkout() {
               <span>
                 Pengiriman
                 {addressReady &&
-                  ` · ${couriers.find((item) => item.id === courier)?.name}`}
+                  ` · ${couriers.find((item) => item.id === courier)?.name} ${serviceLabel[service]}${insurance ? " + Asuransi" : ""}`}
               </span>
               <strong>
                 {addressReady ? formatIDR(shipping) : "Belum dihitung"}
