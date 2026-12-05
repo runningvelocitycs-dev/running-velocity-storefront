@@ -3,7 +3,10 @@ import { supabase } from "./supabase";
 export type OrderRow = {
   id: string;
   code: string;
+  customer_name: string | null;
   customer_email: string | null;
+  member_number: number | null;
+  shipping_discount: number | null;
   phone: string | null;
   address: Record<string, string> | null;
   items: unknown[] | null;
@@ -15,6 +18,28 @@ export type OrderRow = {
   status: string;
   created_at: string;
 };
+
+export type MemberRow = {
+  id: string;
+  user_id: string;
+  member_number: number;
+  full_name: string;
+  email: string;
+  phone: string | null;
+  created_at: string;
+};
+
+export async function fetchMembers(): Promise<Result<MemberRow>> {
+  if (!supabase) return { data: [], error: "Supabase belum terhubung" };
+  const { data, error } = await supabase
+    .from("members")
+    .select("*")
+    .order("member_number", { ascending: true });
+  return {
+    data: (data as MemberRow[]) ?? [],
+    error: error?.message ?? null,
+  };
+}
 
 export type PreorderRow = {
   id: string;

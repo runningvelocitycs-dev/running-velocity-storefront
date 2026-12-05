@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatIDR } from "@/lib/format";
 import { fetchOrderByCode, type PublicOrder } from "@/lib/orders";
+import { memberCode } from "@/lib/members";
 
 export function Invoice({ code }: { code: string }) {
   const [order, setOrder] = useState<PublicOrder | null>(null);
@@ -64,7 +65,8 @@ export function Invoice({ code }: { code: string }) {
         <div className="invoice-meta">
           <div>
             <span>Ditagihkan kepada</span>
-            <strong>{order.customer_email || "Pembeli"}</strong>
+            <strong>{order.customer_name || "Pembeli"}</strong>
+            <p>{order.customer_email}</p>
             <p>{order.phone}</p>
             <p>{order.address?.full}</p>
             <p>{order.address?.city}</p>
@@ -79,6 +81,9 @@ export function Invoice({ code }: { code: string }) {
               })}
             </strong>
             <span className="invoice-paid">Status: {order.payment_status}</span>
+            {order.member_number && (
+              <p>Member {memberCode(order.member_number)}</p>
+            )}
           </div>
         </div>
 

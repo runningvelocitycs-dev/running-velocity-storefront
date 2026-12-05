@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { formatIDR } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
+import { getMember, memberCode, type Member } from "@/lib/members";
 import { hasWidePreview } from "@/lib/products";
 import { regions } from "@/lib/regions";
 import { useCart } from "./cart-provider";
@@ -92,6 +93,11 @@ export function Checkout() {
   const [payment, setPayment] = useState<PaymentId>("qris");
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [member, setMember] = useState<Member | null>(null);
+
+  useEffect(() => {
+    getMember().then(setMember);
+  }, []);
 
   const itemCount = items.reduce((total, item) => total + item.qty, 0);
   const discount = voucherApplied ? Math.round(subtotal * 0.1) : 0;
@@ -99,13 +105,19 @@ export function Checkout() {
     fullAddress.trim().length > 0 && /^\d{5}$/.test(postalCode.trim());
   const zone = getShippingZone(city, fullAddress, postalCode);
   const baseShipping = shippingZones[zone].prices[courier];
+  const memberDiscount = member ? Math.round(baseShipping / 2) : 0;
   const serviceFee = service === "cepat" ? 5000 : 0;
   const insuranceFee = insurance ? INSURANCE_COST : 0;
-  const shipping = addressReady ? baseShipping + serviceFee + insuranceFee : 0;
-  const shippingOptions = couriers.map((item) => ({
-    ...item,
-    price: shippingZones[zone].prices[item.id] + serviceFee + insuranceFee,
-  }));
+  const shipping = addressReady
+    ? baseShipping - memberDiscount + serviceFee + insuranceFee
+    : 0;
+  const shippingOptions = couriers.map((item) => {
+    const base = shippingZones[zone].prices[item.id];
+    return {
+      ...item,
+      price: base - (member ? Math.round(base / 2) : 0) + serviceFee + insuranceFee,
+    };
+  });
   const total = Math.max(0, subtotal + (addressReady ? shipping : 0) - discount);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -116,8 +128,12 @@ export function Checkout() {
     const code = `TPIBWV${Math.floor(100000 + Math.random() * 900000)}`;
     const order = {
       code,
+      customer_name: String(data.get("name") ?? "").trim(),
       customer_email: String(data.get("email") ?? ""),
       phone: String(data.get("phone") ?? ""),
+      member_id: member?.user_id ?? null,
+      member_number: member?.member_number ?? null,
+      shipping_discount: memberDiscount,
       address: {
         country: String(data.get("country") ?? ""),
         city,
@@ -219,6 +235,16 @@ export function Checkout() {
 
             <div className="rv-fields">
               <label className="rv-field wide">
+                <span>Nama lengkap penerima</span>
+                <input
+                  name="name"
+                  type="text"
+                  placeholder="Nama lengkap sesuai penerima paket"
+                  required
+                />
+              </label>
+
+              <label className="rv-field wide">
                 <span>Email untuk struk</span>
                 <input name="email" type="email" placeholder="nama@email.com" />
               </label>
@@ -291,6 +317,18 @@ export function Checkout() {
                 <p>Pilih layanan pengiriman yang paling pas.</p>
               </div>
             </div>
+
+            {member ? (
+              <p className="rv-member-hint">
+                Member {memberCode(member.member_number)} aktif &middot; ongkir kamu
+                sudah dipotong 50%.
+              </p>
+            ) : (
+              <p className="rv-member-hint">
+                <Link href="/member">Jadi member Runners Velocity</Link> untuk potongan
+                50% ongkos kirim.
+              </p>
+            )}
 
             {addressReady ? (
               <>
@@ -472,6 +510,12 @@ export function Checkout() {
               <div className="rv-line">
                 <span>Potongan promo</span>
                 <strong>-{formatIDR(discount)}</strong>
+              </div>
+            )}
+            {member && memberDiscount > 0 && (
+              <div className="rv-line rv-member-line">
+                <span>Diskon member {memberCode(member.member_number)} (50% ongkir)</span>
+                <strong>-{formatIDR(memberDiscount)}</strong>
               </div>
             )}
             <div className="rv-line">

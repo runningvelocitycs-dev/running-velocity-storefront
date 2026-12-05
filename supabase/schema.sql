@@ -49,8 +49,12 @@ create table if not exists public.products (
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
   code text not null unique,
+  customer_name text,
   customer_email text,
   phone text,
+  member_id uuid,
+  member_number integer,
+  shipping_discount integer not null default 0,
   address jsonb not null default '{}'::jsonb,
   items jsonb not null default '[]'::jsonb,
   subtotal integer not null default 0,
@@ -222,3 +226,62 @@ create index if not exists idx_orders_created_at on public.orders (created_at de
 create index if not exists idx_orders_status on public.orders (status);
 create index if not exists idx_preorders_created_at on public.preorders (created_at desc);
 create index if not exists idx_preorders_article on public.preorders (article);
+
+-- ---------------------------------------------------------------------------
+-- 10. Member Runners Velocity (lihat juga migrations/002_members.sql)
+-- ---------------------------------------------------------------------------
+create sequence if not exists public.members_number_seq start with 1;
+
+create table if not exists public.members (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null unique references auth.users(id) on delete cascade,
+  member_number integer not null default nextval('public.members_number_seq'),
+  full_name text not null,
+  email text not null,
+  phone text,
+  created_at timestamptz not null default now()
+);
+
+create or replace function public.handle_new_member()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  insert into public.members (user_id, full_name, email, phone)
+  values (
+    new.id,
+    coalesce(nullif(new.raw_user_meta_data->>'full_name', ''), split_part(new.email, '@', 1)),
+    new.email,
+    new.raw_user_meta_data->>'phone'
+  )
+  on conflict (user_id) do nothing;
+  return new;
+end;
+$$;
+
+drop trigger if exists on_auth_user_created on auth.users;
+create trigger on_auth_user_created
+after insert on auth.users
+for each row execute function public.handle_new_member();
+
+alter table public.members enable row level security;
+
+drop policy if exists "members_self_read" on public.members;
+create policy "members_self_read" on public.members for select
+to authenticated using (user_id = auth.uid());
+
+drop policy if exists "members_admin_read" on public.members;
+create policy "members_admin_read" on public.members for select
+to authenticated using (public.is_admin());
+
+drop policy if exists "members_self_update" on public.members;
+create policy "members_self_update" on public.members for update
+to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+grant select, update on public.members to authenticated;
+grant usage on sequence public.members_number_seq to authenticated;
+
+create index if not exists idx_members_number on public.members (member_number);
+create index if not exists idx_orders_member_number on public.orders (member_number);

@@ -8,6 +8,7 @@ import type { Product } from "@/lib/products";
 import {
   fetchOrders,
   fetchPreorders,
+  fetchMembers,
   fetchPaymentConfirmations,
   deleteProduct,
   updateOrderStatus,
@@ -17,12 +18,23 @@ import {
   updatePreorderStatus,
   updateProductStock,
   upsertProduct,
+  type MemberRow,
   type OrderRow,
   type PreorderRow,
 } from "@/lib/admin-data";
 import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
+import { memberCode } from "@/lib/members";
 
-type Tab = "stok" | "produk" | "pesanan" | "preorder" | "pembayaran";
+type Tab = "stok" | "produk" | "pesanan" | "preorder" | "pembayaran" | "member";
+
+const adminEmails = [
+  "runningvelocity.cs@gmail.com",
+  "runningvelocuity.cs@gmail.com",
+];
+
+function isAdminEmail(email: string | null | undefined) {
+  return Boolean(email && adminEmails.includes(email.toLowerCase()));
+}
 
 const emptyForm = {
   name: "",
@@ -58,6 +70,7 @@ export function AdminPanel() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [preorders, setPreorders] = useState<PreorderRow[]>([]);
   const [payments, setPayments] = useState<PaymentConfirmationRow[]>([]);
+  const [members, setMembers] = useState<MemberRow[]>([]);
   const [paymentCode, setPaymentCode] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("Dibayar");
   const [stockEdits, setStockEdits] = useState<
@@ -71,14 +84,27 @@ export function AdminPanel() {
       setLoading(false);
       return;
     }
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session);
-      setEmail(data.session?.user.email ?? "");
+    const client = supabase;
+    client.auth.getSession().then(({ data }) => {
+      if (data.session && !isAdminEmail(data.session.user.email)) {
+        void client.auth.signOut();
+        setSession(null);
+        setEmail("");
+      } else {
+        setSession(data.session);
+        setEmail(data.session?.user.email ?? "");
+      }
       setLoading(false);
     });
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((_event, next) => {
+    } = client.auth.onAuthStateChange((_event, next) => {
+      if (next && !isAdminEmail(next.user.email)) {
+        void client.auth.signOut();
+        setSession(null);
+        setEmail("");
+        return;
+      }
       setSession(next);
       setEmail(next?.user.email ?? "");
     });
@@ -86,17 +112,19 @@ export function AdminPanel() {
   }, []);
 
   async function loadAll() {
-    const [productResult, orderResult, preorderResult, paymentResult] =
+    const [productResult, orderResult, preorderResult, paymentResult, memberResult] =
       await Promise.all([
         fetchProducts(),
         fetchOrders(),
         fetchPreorders(),
         fetchPaymentConfirmations(),
+        fetchMembers(),
       ]);
     setProducts(productResult);
     setOrders(orderResult.data);
     setPreorders(preorderResult.data);
     setPayments(paymentResult.data);
+    setMembers(memberResult.data);
     const edits: Record<string, Record<string, string>> = {};
     productResult.forEach((product) => {
       edits[product.id] = {};
@@ -109,6 +137,7 @@ export function AdminPanel() {
       orderResult.error,
       preorderResult.error,
       paymentResult.error,
+      memberResult.error,
     ].filter(Boolean);
     setMessage(errors.length ? errors.join(" | ") : "Data dimuat.");
   }
@@ -124,6 +153,8 @@ export function AdminPanel() {
       setAuthError("Supabase belum terhubung. Isi .env.local dulu.");
       return;
     }
+    // Satu browser hanya menyimpan satu sesi: keluar dari akun member bila ada.
+    await supabase.auth.signOut();
     const { error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -250,7 +281,7 @@ export function AdminPanel() {
       </div>
 
       <div className="admin-tabs">
-        {(["stok", "produk", "pesanan", "preorder", "pembayaran"] as Tab[]).map(
+        {(["stok", "produk", "pesanan", "preorder", "pembayaran", "member"] as Tab[]).map(
           (item) => (
             <button
               key={item}
@@ -266,7 +297,9 @@ export function AdminPanel() {
                     ? "Pesanan"
                     : item === "preorder"
                       ? "Pre-order"
-                      : "Pembayaran"}
+                      : item === "pembayaran"
+                        ? "Pembayaran"
+                        : "Member"}
             </button>
           ),
         )}
@@ -455,8 +488,11 @@ export function AdminPanel() {
                 <div>
                   <strong>{order.code}</strong>
                   <p>
-                    {order.customer_email || "-"} · {order.phone || "-"} · Total{" "}
-                    {order.total}
+                    {order.customer_name || "-"} · {order.phone || "-"}
+                    {order.member_number
+                      ? ` · ${memberCode(order.member_number)}`
+                      : ""}{" "}
+                    · Total {formatIDR(order.total)}
                   </p>
                 </div>
                 <div className="admin-status">
@@ -625,6 +661,41 @@ export function AdminPanel() {
                 </button>
               </div>
             ))
+          )}
+        </section>
+      )}
+
+      {tab === "member" && (
+        <section className="admin-section">
+          {members.length === 0 ? (
+            <p className="admin-note">Belum ada member yang terdaftar.</p>
+          ) : (
+            <>
+              <p className="admin-note">
+                Total {members.length} Runners Velocity terdaftar. Nomor urut
+                diberikan otomatis saat pendaftaran.
+              </p>
+              {members.map((member) => (
+                <div className="admin-card" key={member.id}>
+                  <div>
+                    <strong>
+                      {memberCode(member.member_number)} · {member.full_name}
+                    </strong>
+                    <p>
+                      {member.email} · {member.phone || "-"}
+                    </p>
+                    <p>
+                      Bergabung{" "}
+                      {new Date(member.created_at).toLocaleDateString("id-ID", {
+                        day: "2-digit",
+                        month: "long",
+                        year: "numeric",
+                      })}
+                    </p>
+                  </div>
+                </div>
+              ))}
+            </>
           )}
         </section>
       )}

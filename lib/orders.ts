@@ -2,6 +2,7 @@ import { supabase } from "./supabase";
 
 export type PublicOrder = {
   code: string;
+  customer_name: string | null;
   customer_email: string | null;
   phone: string | null;
   address: {
@@ -19,6 +20,7 @@ export type PublicOrder = {
   subtotal: number;
   shipping: number;
   discount: number;
+  shipping_discount: number;
   total: number;
   payment_method: string;
   status: string;
@@ -26,6 +28,7 @@ export type PublicOrder = {
   shipping_courier: string | null;
   shipping_service: string | null;
   shipping_insurance: boolean | null;
+  member_number: number | null;
   created_at: string;
 };
 

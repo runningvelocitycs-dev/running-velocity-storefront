@@ -36,6 +36,7 @@ export function SiteHeader() {
         <nav className="y-nav" aria-label="Navigasi utama">
           <Link href="/#shop">Koleksi</Link>
           <Link href="/#cara">Cara beli</Link>
+          <Link href="/member">Member</Link>
           <Link href="/orders">Cek pesanan</Link>
         </nav>
 

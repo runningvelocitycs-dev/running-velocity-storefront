@@ -8,6 +8,7 @@ import {
   submitPaymentConfirmation,
   type PublicOrder,
 } from "@/lib/orders";
+import { memberCode } from "@/lib/members";
 import { QrisImage } from "./qris-image";
 
 export function OrderDetail({ code }: { code: string }) {
@@ -103,6 +104,12 @@ export function OrderDetail({ code }: { code: string }) {
               year: "numeric",
             })}
           </strong>
+          {order.member_number && (
+            <>
+              <span>Member</span>
+              <strong>{memberCode(order.member_number)}</strong>
+            </>
+          )}
           <span>Total Pembayaran</span>
           <strong>{formatIDR(order.total)}</strong>
           <span>Waktu yang tersisa</span>
@@ -166,6 +173,12 @@ export function OrderDetail({ code }: { code: string }) {
             <strong>-{formatIDR(order.discount)}</strong>
           </div>
         )}
+        {order.shipping_discount > 0 && (
+          <div className="order-summary-line">
+            <span>Diskon member (50% ongkir)</span>
+            <strong>-{formatIDR(order.shipping_discount)}</strong>
+          </div>
+        )}
         <div className="order-summary-total">
           <span>Total Pembayaran</span>
           <strong>{formatIDR(order.total)}</strong>
@@ -174,6 +187,8 @@ export function OrderDetail({ code }: { code: string }) {
 
       <section className="order-detail-card">
         <h3>Rincian Pesanan</h3>
+        <p className="order-detail-label">Nama Penerima</p>
+        <p>{order.customer_name || "-"}</p>
         <p className="order-detail-label">Metode Pengiriman</p>
         <p>
           {order.shipping_courier} {order.shipping_service}
