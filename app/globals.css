@@ -4281,3 +4281,64 @@ img {
 .rv-member-line {
   color: #2f6b3a;
 }
+
+/* Cek pre-order pembeli */
+.preorder-lookup {
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.preorder-lookup label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.preorder-lookup-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.preorder-lookup-row input {
+  flex: 1 1 260px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  font: inherit;
+  font-size: 13px;
+}
+
+.preorder-lookup p {
+  margin: 10px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.preorder-internal {
+  margin-top: 36px;
+  padding-top: 28px;
+  border-top: 1px solid var(--line);
+}
+
+.preorder-internal h2 {
+  margin: 0 0 6px;
+  font-size: 18px;
+}
+
+.preorder-internal > p {
+  margin: 0 0 22px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.preorder-success a {
+  font-weight: 800;
+  text-decoration: underline;
+}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PreorderData } from "@/components/preorder-data";
+import { PreorderLookup } from "@/components/preorder-lookup";
 
 export const metadata: Metadata = {
   title: "Data Preorder - Running Velocity",
@@ -9,13 +10,21 @@ export default function PreorderDataPage() {
   return (
     <div className="container simple-page">
       <div className="page-head">
-        <p className="eyebrow">Internal</p>
-        <h1>Data preorder</h1>
+        <p className="eyebrow">Pre-order</p>
+        <h1>Cek pre-order</h1>
         <p>
-          Daftar pesanan pre-order dan progres kuota produksi per artikel.
+          Masukkan ID pre-order untuk melihat produk, ukuran, jumlah, dan status
+          pesanan kamu.
         </p>
       </div>
-      <PreorderData />
+
+      <PreorderLookup />
+
+      <div className="preorder-internal">
+        <h2>Progres kuota produksi</h2>
+        <p>Ringkasan pre-order yang tercatat di perangkat ini.</p>
+        <PreorderData />
+      </div>
     </div>
   );
 }

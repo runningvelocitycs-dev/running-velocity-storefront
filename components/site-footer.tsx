@@ -77,7 +77,7 @@ export function SiteFooter() {
             <Link href="/#shop">Koleksi</Link>
             <Link href="/#cara">Cara beli</Link>
             <Link href="/orders">Cek pesanan</Link>
-            <Link href="/preorder-data">Data preorder</Link>
+            <Link href="/preorder-data">Cek pre-order</Link>
             <Link href="/#about">Tentang</Link>
           </div>
           <p>&copy; 2026 Running Velocity. Prototype demo.</p>

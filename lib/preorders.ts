@@ -21,6 +21,41 @@ export const PREORDER_RULE =
   "per artikel terpenuhi. Jika kuota belum tercapai, pesanan tetap tersimpan " +
   "dan akan diproses bersamaan saat produksi dimulai.";
 
+export type PublicPreorder = {
+  code: string;
+  product: string;
+  article: string;
+  size: string;
+  qty: number;
+  status: string;
+  created_at: string;
+};
+
+/** Detail pre-order yang aman dibaca pembeli cukup dengan ID pre-order. */
+export async function fetchPreorderByCode(
+  code: string,
+): Promise<PublicPreorder | null> {
+  if (supabase) {
+    const { data, error } = await supabase
+      .from("preorders_public")
+      .select("*")
+      .eq("code", code)
+      .maybeSingle();
+    if (!error && data) return data as PublicPreorder;
+  }
+  const local = readPreorders().find((item) => item.id === code);
+  if (!local) return null;
+  return {
+    code: local.id,
+    product: local.product,
+    article: local.article,
+    size: local.size,
+    qty: local.qty,
+    status: local.status,
+    created_at: local.createdAt,
+  };
+}
+
 export function readPreorders(): Preorder[] {
   if (typeof window === "undefined") return [];
   try {

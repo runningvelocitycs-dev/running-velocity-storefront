@@ -286,8 +286,10 @@ export function ProductDetail({
 
           {preorderSaved && (
             <p className="preorder-success" role="status">
-              Pre-order {preorderSaved} tersimpan. Data bisa dilihat di menu
-              &nbsp;Data preorder.
+              Pre-order {preorderSaved} tersimpan.{" "}
+              <Link href={`/preorders/detail?code=${encodeURIComponent(preorderSaved)}`}>
+                Lihat detail pre-order &rarr;
+              </Link>
             </p>
           )}
 

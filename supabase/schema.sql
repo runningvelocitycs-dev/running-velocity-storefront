@@ -285,3 +285,11 @@ grant usage on sequence public.members_number_seq to authenticated;
 
 create index if not exists idx_members_number on public.members (member_number);
 create index if not exists idx_orders_member_number on public.orders (member_number);
+
+-- Pre-order yang bisa dicek pembeli lewat ID (tanpa kontak pribadi)
+drop view if exists public.preorders_public;
+create view public.preorders_public as
+select code, product, article, size, qty, status, created_at
+from public.preorders;
+
+grant select on public.preorders_public to anon, authenticated;
