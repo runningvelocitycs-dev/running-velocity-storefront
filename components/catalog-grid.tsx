@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import {
   groupProducts,
   products as demoProducts,
@@ -18,5 +18,9 @@ export function CatalogGrid() {
     });
   }, []);
 
-  return <ProductGrid products={products} />;
+  return (
+    <Suspense fallback={<div className="y-grid" />}>
+      <ProductGrid products={products} />
+    </Suspense>
+  );
 }

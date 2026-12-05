@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { CatalogGrid } from "@/components/catalog-grid";
+import { HeroCarousel } from "@/components/hero-carousel";
 import { products } from "@/lib/products";
 
 const blackProduct = products.find((product) => product.article === "Timeless Stone");
@@ -12,64 +13,7 @@ const oliveImage =
 export default function HomePage() {
   return (
     <>
-      <section className="y-hero" id="new">
-        <div className="container y-hero-grid">
-          <div className="y-hero-copy">
-            <div className="y-pill">
-              <span className="y-pill-dot" /> DROP 01 / 2026
-            </div>
-            <h1>
-              LARI TANPA
-              <br />
-              <span>DRAMA.</span>
-            </h1>
-            <p className="y-hero-desc">
-              Dua artikel, empat produk. Pilih lengan, pilih ukuran, langsung lari.
-              Sisanya biar kaki yang bicara.
-            </p>
-            <div className="y-hero-actions">
-              <Link href="#shop" className="y-btn y-btn-dark">
-                Pilih jersey <span aria-hidden="true">&rarr;</span>
-              </Link>
-              <Link href="#cara" className="y-btn y-btn-ghost">
-                Gimana caranya?
-              </Link>
-            </div>
-            <div className="y-hero-stats">
-              <div>
-                <strong>02</strong>
-                <span>artikel</span>
-              </div>
-              <div>
-                <strong>04</strong>
-                <span>produk</span>
-              </div>
-              <div>
-                <strong>04</strong>
-                <span>ukuran</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="y-hero-media" aria-label="Foto produk Running Velocity">
-            <div className="y-photo y-photo-main">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={blackImage} alt="Timeless Stone" className={blackImageFill} />
-              <span className="y-photo-tag">TIMELESS STONE</span>
-            </div>
-            <div className="y-photo y-photo-side">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={oliveImage} alt="Olive Army" />
-              <span className="y-photo-tag">OLIVE ARMY</span>
-            </div>
-            <div className="y-sticker" aria-hidden="true">
-              READY
-              <br />
-              TO RUN
-            </div>
-          </div>
-        </div>
-      </section>
+      <HeroCarousel />
 
       <div className="y-ticker" aria-label="Keunggulan koleksi">
         <div className="y-ticker-track">

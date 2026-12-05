@@ -1,12 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { articleFilters, modelFilters, type Product } from "@/lib/products";
 import { ProductCard } from "./product-card";
 
 export function ProductGrid({ products }: { products: Product[] }) {
+  const params = useSearchParams();
   const [activeArticle, setActiveArticle] = useState("All");
   const [activeModel, setActiveModel] = useState("All");
+
+  useEffect(() => {
+    const article = params.get("article");
+    if (article && articleFilters.some((item) => item.name === article)) {
+      setActiveArticle(article);
+    }
+  }, [params]);
 
   const visible = products.filter((product) => {
     const matchArticle =
