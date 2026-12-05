@@ -12,19 +12,47 @@ import {
 } from "@/lib/products";
 import { useCart } from "./cart-provider";
 
-export function ProductDetail({ product }: { product: Product }) {
+export function ProductDetail({
+  product,
+  variants,
+  groupedName,
+}: {
+  product: Product;
+  variants?: Product[];
+  groupedName?: string;
+}) {
   const { add } = useCart();
+  const [variantIndex, setVariantIndex] = useState(0);
+  const active = variants?.[variantIndex] ?? product;
   const [activeImage, setActiveImage] = useState(0);
-  const [size, setSize] = useState<Size>(product.sizes[0] ?? "M");
+  const [size, setSize] = useState<Size>(active.sizes[0] ?? "M");
   const [qty, setQty] = useState(1);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [preorder, setPreorder] = useState(false);
   const [preorderContact, setPreorderContact] = useState("");
   const [preorderError, setPreorderError] = useState("");
   const [preorderSaved, setPreorderSaved] = useState<string | null>(null);
-  const widePreview = hasWidePreview(product);
-  const naturalGallery = usesNaturalGallery(product);
-  const stock = product.stock[size] ?? 0;
+  const galleryImages = variants
+    ? variants.flatMap((item) => item.images)
+    : product.images;
+  const widePreview = hasWidePreview(active);
+  const naturalGallery = usesNaturalGallery(active);
+  const stock = active.stock[size] ?? 0;
+
+  function chooseVariant(index: number) {
+    const next = variants?.[index];
+    if (!next) return;
+    const firstImage = variants
+      ?.slice(0, index)
+      .reduce((count, item) => count + item.images.length, 0);
+    setVariantIndex(index);
+    setActiveImage(firstImage ?? 0);
+    setSize(next.sizes[0] ?? "M");
+    setQty(1);
+    setPreorder(false);
+    setPreorderError("");
+    setPreorderSaved(null);
+  }
   const needsPreorder = stock === 0;
   const maxQty = needsPreorder ? 10 : Math.max(1, stock);
 
@@ -41,8 +69,8 @@ export function ProductDetail({ product }: { product: Product }) {
         return;
       }
       const entry = await savePreorder({
-        product: product.name,
-        article: product.article,
+        product: active.name,
+        article: active.article,
         size,
         qty,
         contact,
@@ -51,7 +79,7 @@ export function ProductDetail({ product }: { product: Product }) {
       return;
     }
 
-    add(product, size, Math.min(qty, stock));
+    add(active, size, Math.min(qty, stock));
     setPreorderSaved(null);
   }
 
@@ -79,7 +107,7 @@ export function ProductDetail({ product }: { product: Product }) {
         <span>/</span>
         <Link href="/#shop">Shop</Link>
         <span>/</span>
-        <span>{product.name}</span>
+        <span>{groupedName ?? active.name}</span>
       </nav>
 
       <div className="detail-layout">
@@ -90,10 +118,10 @@ export function ProductDetail({ product }: { product: Product }) {
             }`}
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={product.images[activeImage]} alt={product.name} />
+            <img src={galleryImages[activeImage]} alt={groupedName ?? active.name} />
           </div>
           <div className="detail-thumbs">
-            {product.images.map((image, index) => (
+            {galleryImages.map((image, index) => (
               <button
                 key={`${image}-${index}`}
                 type="button"
@@ -111,14 +139,36 @@ export function ProductDetail({ product }: { product: Product }) {
         </div>
 
         <div className="detail-info">
-          <p className="eyebrow">{product.category}</p>
-          <h1>{product.name}</h1>
-          <p className="detail-price">{formatIDR(product.price)}</p>
+          <p className="eyebrow">{groupedName ? active.category : product.category}</p>
+          <h1>{groupedName ?? active.name}</h1>
+          <p className="detail-price">{formatIDR(active.price)}</p>
 
           <div className="detail-color">
-            <span className="color-dot" style={{ backgroundColor: product.colorHex }} />
-            Warna: <strong>{product.color}</strong>
+            <span className="color-dot" style={{ backgroundColor: active.colorHex }} />
+            Warna: <strong>{active.color}</strong>
           </div>
+
+          {variants && variants.length > 1 && (
+            <div className="option-block">
+              <div className="option-head">
+                <span>Model lengan</span>
+              </div>
+              <div className="sleeve-options">
+                {variants.map((item, index) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={variantIndex === index ? "active" : ""}
+                    aria-pressed={variantIndex === index}
+                    onClick={() => chooseVariant(index)}
+                  >
+                    <strong>{item.sleeve}</strong>
+                    <small>{formatIDR(item.price)}</small>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           <div className="option-block">
             <div className="option-head">
@@ -133,8 +183,8 @@ export function ProductDetail({ product }: { product: Product }) {
               </button>
             </div>
             <div className="size-options">
-              {product.sizes.map((option) => {
-                const optionStock = product.stock[option] ?? 0;
+              {active.sizes.map((option) => {
+                const optionStock = active.stock[option] ?? 0;
                 return (
                   <button
                     key={option}
@@ -247,13 +297,13 @@ export function ProductDetail({ product }: { product: Product }) {
 
           <div className="detail-description">
             <h2>Deskripsi</h2>
-            {product.description.split("\n\n").map((paragraph) => (
+            {active.description.split("\n\n").map((paragraph) => (
               <p key={paragraph}>{paragraph}</p>
             ))}
           </div>
 
           <div className="size-table-wrap">
-            {product.gender === "Wanita" ? (
+            {active.gender === "Wanita" ? (
               <div className="size-chart-poster">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -273,7 +323,7 @@ export function ProductDetail({ product }: { product: Product }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {product.sizeChart.map((row) => (
+                    {active.sizeChart.map((row) => (
                       <tr key={row.size}>
                         <td>{row.size}</td>
                         <td>{row.chest}</td>
@@ -310,7 +360,7 @@ export function ProductDetail({ product }: { product: Product }) {
                 <p className="eyebrow">Panduan ukuran</p>
                 <h2 id="size-guide-title">Size chart</h2>
                 <p className="size-guide-sub">
-                  {product.gender} &middot; Running Jersey
+                  {active.gender} &middot; Running Jersey
                 </p>
               </div>
               <button
@@ -324,7 +374,7 @@ export function ProductDetail({ product }: { product: Product }) {
               </button>
             </div>
 
-            {product.gender === "Wanita" ? (
+            {active.gender === "Wanita" ? (
               <div className="size-guide-image">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -343,7 +393,7 @@ export function ProductDetail({ product }: { product: Product }) {
                     </tr>
                   </thead>
                   <tbody>
-                    {product.sizeChart.map((row) => (
+                    {active.sizeChart.map((row) => (
                       <tr key={row.size}>
                         <td>{row.size}</td>
                         <td>{row.chest}</td>

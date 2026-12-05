@@ -27,7 +27,7 @@ export function ProductGrid({ products }: { products: Product[] }) {
             <h2>Pilih yang paling kamu.</h2>
           </div>
           <p className="y-count">
-            Menampilkan <strong>{visible.length}</strong> dari 8 varian
+            Menampilkan <strong>{visible.length}</strong> dari {products.length} produk
           </p>
         </div>
 

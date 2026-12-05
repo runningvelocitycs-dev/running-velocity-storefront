@@ -2,11 +2,16 @@
 
 import Link from "next/link";
 import { formatIDR } from "@/lib/format";
-import { hasWidePreview, type Product } from "@/lib/products";
-import { useCart } from "./cart-provider";
+import { hasWidePreview, type GroupedProduct, type Product } from "@/lib/products";
 
-export function ProductCard({ product }: { product: Product }) {
-  const { add } = useCart();
+type CardProduct = Product | GroupedProduct;
+
+export function ProductCard({ product }: { product: CardProduct }) {
+  const variants = "variants" in product ? product.variants : undefined;
+  const short = variants?.find((item) => item.sleeve === "Lengan Pendek");
+  const long = variants?.find((item) => item.sleeve === "Lengan Panjang");
+  const hasCombo = Boolean(short && long);
+  const maxPrice = hasCombo ? Math.max(short!.price, long!.price) : product.price;
 
   return (
     <article className="y-card">
@@ -14,9 +19,20 @@ export function ProductCard({ product }: { product: Product }) {
         href={`/products/${product.slug}`}
         className={`y-card-media ${hasWidePreview(product) ? "wide" : ""}`}
       >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={product.images[0]} alt={product.name} loading="lazy" />
-        <span className="y-card-badge">{product.category}</span>
+        {hasCombo ? (
+          <span className="y-card-combo">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={short!.images[0]} alt={`${product.name} lengan pendek`} loading="lazy" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={long!.images[0]} alt={`${product.name} lengan panjang`} loading="lazy" />
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={product.images[0]} alt={product.name} loading="lazy" />
+        )}
+        <span className="y-card-badge">
+          {hasCombo ? "Pendek + Panjang" : product.category}
+        </span>
         <span className="y-card-arrow" aria-hidden="true">
           &nearr;
         </span>
@@ -30,20 +46,13 @@ export function ProductCard({ product }: { product: Product }) {
         <Link href={`/products/${product.slug}`} className="y-card-name">
           {product.name}
         </Link>
-        <p className="y-card-price">{formatIDR(product.price)}</p>
-
-        <div className="y-sizes" aria-label={`Pilih ukuran ${product.name}`}>
-          {product.sizes.map((size) => (
-            <button
-              key={size}
-              type="button"
-              onClick={() => add(product, size)}
-              aria-label={`Tambah ${product.name} ukuran ${size}`}
-            >
-              {size}
-            </button>
-          ))}
-        </div>
+        <p className="y-card-price">
+          {formatIDR(product.price)}
+          {hasCombo && <span> &ndash; {formatIDR(maxPrice)}</span>}
+        </p>
+        {hasCombo && (
+          <p className="y-card-variant-note">Pilih lengan &amp; ukuran di halaman produk</p>
+        )}
       </div>
     </article>
   );

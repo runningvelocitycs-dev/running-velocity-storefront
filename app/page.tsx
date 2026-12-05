@@ -24,7 +24,7 @@ export default function HomePage() {
               <span>DRAMA.</span>
             </h1>
             <p className="y-hero-desc">
-              Dua artikel, delapan pilihan. Pilih warna, pilih lengan, pilih ukuran.
+              Dua artikel, empat produk. Pilih lengan, pilih ukuran, langsung lari.
               Sisanya biar kaki yang bicara.
             </p>
             <div className="y-hero-actions">
@@ -41,8 +41,8 @@ export default function HomePage() {
                 <span>artikel</span>
               </div>
               <div>
-                <strong>08</strong>
-                <span>varian</span>
+                <strong>04</strong>
+                <span>produk</span>
               </div>
               <div>
                 <strong>04</strong>
@@ -108,7 +108,7 @@ export default function HomePage() {
                 <h3>Timeless Stone</h3>
                 <p>Hitam yang nggak pernah salah. Clean, serius, tapi tetap ringan.</p>
                 <Link href="#shop" className="y-text-link">
-                  Lihat 4 varian <span aria-hidden="true">&rarr;</span>
+                  Lihat 2 produk <span aria-hidden="true">&rarr;</span>
                 </Link>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -120,7 +120,7 @@ export default function HomePage() {
                 <h3>Olive Army</h3>
                 <p>Warna olive yang adem di mata. Cocok buat lari pagi sampai sore.</p>
                 <Link href="#shop" className="y-text-link">
-                  Lihat 4 varian <span aria-hidden="true">&rarr;</span>
+                  Lihat 2 produk <span aria-hidden="true">&rarr;</span>
                 </Link>
               </div>
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -148,8 +148,8 @@ export default function HomePage() {
             </div>
             <div className="y-how-card">
               <span>02</span>
-              <strong>Pilih model</strong>
-              <p>Pendek atau panjang, pria atau wanita.</p>
+              <strong>Pilih lengan</strong>
+              <p>Pendek atau panjang, ukuran menyesuaikan gender.</p>
             </div>
             <div className="y-how-card">
               <span>03</span>
@@ -168,8 +168,8 @@ export default function HomePage() {
           </div>
           <div className="y-about-copy">
             <p>
-              Kami bikin pilih jersey jadi simpel: dua artikel, delapan varian, ukuran
-              jelas, dan harga yang terus terang.
+              Kami bikin pilih jersey jadi simpel: dua artikel, empat produk, lengan
+              pendek atau panjang, ukuran jelas, dan harga yang terus terang.
             </p>
             <Link href="#shop" className="y-text-link">
               Mulai dari koleksi <span aria-hidden="true">&rarr;</span>

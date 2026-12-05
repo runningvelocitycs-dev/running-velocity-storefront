@@ -224,17 +224,48 @@ export const products: Product[] = articles.flatMap((article) =>
   variants.map((variant) => makeProduct(article, variant)),
 );
 
+/** Satu produk per artikel + gender, dengan lengan pendek & panjang sebagai varian. */
+export type GroupedProduct = Product & { variants: Product[] };
+
+export function groupProducts(items: Product[]): GroupedProduct[] {
+  const buckets = new Map<string, Product[]>();
+  for (const item of items) {
+    const key = `${item.article}|${item.gender}`;
+    const bucket = buckets.get(key);
+    if (bucket) bucket.push(item);
+    else buckets.set(key, [item]);
+  }
+
+  return [...buckets.values()].map((group) => {
+    const short =
+      group.find((item) => item.sleeve === "Lengan Pendek") ?? group[0];
+    const long = group.find((item) => item.sleeve === "Lengan Panjang");
+    const slug = slugify(`${short.article} ${short.gender}`);
+    return {
+      ...short,
+      id: slug,
+      slug,
+      name: `${short.article} - ${short.gender}`,
+      category: `${short.gender} · Pendek / Panjang`,
+      price: Math.min(...group.map((item) => item.price)),
+      images: [...short.images, ...(long?.images ?? [])],
+      variants: group,
+    };
+  });
+}
+
+export const groupedProducts = groupProducts(products);
+
+export function getGroupedProduct(slug: string) {
+  return groupedProducts.find((product) => product.slug === slug);
+}
+
 export const articleFilters = articles.map((item) => ({
   name: item.article,
   hex: item.hex,
 }));
 
-export const modelFilters = [
-  "Pria",
-  "Wanita",
-  "Lengan Pendek",
-  "Lengan Panjang",
-] as const;
+export const modelFilters = ["Pria", "Wanita"] as const;
 
 export function getProduct(slug: string) {
   return products.find((product) => product.slug === slug);
