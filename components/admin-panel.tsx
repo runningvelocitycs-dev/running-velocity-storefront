@@ -11,6 +11,10 @@ import {
   fetchMembers,
   fetchPaymentConfirmations,
   deleteProduct,
+  fetchReviews,
+  updateReviewStatus,
+  deleteReview,
+  type ReviewRow,
   updateOrderStatus,
   updatePaymentConfirmation,
   updateOrderPaymentStatus,
@@ -25,7 +29,7 @@ import {
 import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 import { memberCode } from "@/lib/members";
 
-type Tab = "stok" | "produk" | "pesanan" | "preorder" | "pembayaran" | "member";
+type Tab = "stok" | "produk" | "pesanan" | "preorder" | "pembayaran" | "member" | "review";
 
 const adminEmails = [
   "runningvelocity.cs@gmail.com",
@@ -71,6 +75,7 @@ export function AdminPanel() {
   const [preorders, setPreorders] = useState<PreorderRow[]>([]);
   const [payments, setPayments] = useState<PaymentConfirmationRow[]>([]);
   const [members, setMembers] = useState<MemberRow[]>([]);
+  const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [paymentCode, setPaymentCode] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("Dibayar");
   const [stockEdits, setStockEdits] = useState<
@@ -112,19 +117,21 @@ export function AdminPanel() {
   }, []);
 
   async function loadAll() {
-    const [productResult, orderResult, preorderResult, paymentResult, memberResult] =
+    const [productResult, orderResult, preorderResult, paymentResult, memberResult, reviewResult] =
       await Promise.all([
         fetchProducts(),
         fetchOrders(),
         fetchPreorders(),
         fetchPaymentConfirmations(),
         fetchMembers(),
+        fetchReviews(),
       ]);
     setProducts(productResult);
     setOrders(orderResult.data);
     setPreorders(preorderResult.data);
     setPayments(paymentResult.data);
     setMembers(memberResult.data);
+    setReviews(reviewResult.data);
     const edits: Record<string, Record<string, string>> = {};
     productResult.forEach((product) => {
       edits[product.id] = {};
@@ -138,6 +145,7 @@ export function AdminPanel() {
       preorderResult.error,
       paymentResult.error,
       memberResult.error,
+      reviewResult.error,
     ].filter(Boolean);
     setMessage(errors.length ? errors.join(" | ") : "Data dimuat.");
   }
@@ -281,7 +289,7 @@ export function AdminPanel() {
       </div>
 
       <div className="admin-tabs">
-        {(["stok", "produk", "pesanan", "preorder", "pembayaran", "member"] as Tab[]).map(
+        {(["stok", "produk", "pesanan", "preorder", "pembayaran", "member", "review"] as Tab[]).map(
           (item) => (
             <button
               key={item}
@@ -299,7 +307,9 @@ export function AdminPanel() {
                       ? "Pre-order"
                       : item === "pembayaran"
                         ? "Pembayaran"
-                        : "Member"}
+                        : item === "member"
+                          ? "Member"
+                          : "Review"}
             </button>
           ),
         )}
@@ -692,6 +702,90 @@ export function AdminPanel() {
                         year: "numeric",
                       })}
                     </p>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </section>
+      )}
+      {tab === "review" && (
+        <section className="admin-section">
+          {reviews.length === 0 ? (
+            <p className="admin-note">Belum ada review member yang masuk.</p>
+          ) : (
+            <>
+              <p className="admin-note">
+                Review hanya tampil di web setelah disetujui. Menolak atau
+                menghapus review tidak mencabut manfaat ongkir gratis member.
+              </p>
+              {reviews.map((review) => (
+                <div className="admin-card" key={review.id}>
+                  <div>
+                    <strong>
+                      {review.author_name} · {review.rating}/5 bintang
+                    </strong>
+                    <p>
+                      {review.article} · {review.product_name} · status:{" "}
+                      {review.status}
+                    </p>
+                    <p>{review.comment}</p>
+                    {review.image_url ? (
+                      <a
+                        href={review.image_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Lihat foto review
+                      </a>
+                    ) : null}
+                    <p>
+                      {new Date(review.created_at).toLocaleString("id-ID")}
+                    </p>
+                  </div>
+                  <div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void (async () => {
+                          const error = await updateReviewStatus(
+                            review.id,
+                            "disetujui",
+                          );
+                          setMessage(error ?? "Review disetujui.");
+                          await loadAll();
+                        })()
+                      }
+                    >
+                      Setujui
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void (async () => {
+                          const error = await updateReviewStatus(
+                            review.id,
+                            "ditolak",
+                          );
+                          setMessage(error ?? "Review ditolak.");
+                          await loadAll();
+                        })()
+                      }
+                    >
+                      Tolak
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void (async () => {
+                          const error = await deleteReview(review.id);
+                          setMessage(error ?? "Review dihapus.");
+                          await loadAll();
+                        })()
+                      }
+                    >
+                      Hapus
+                    </button>
                   </div>
                 </div>
               ))}

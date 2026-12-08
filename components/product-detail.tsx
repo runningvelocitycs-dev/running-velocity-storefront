@@ -11,6 +11,7 @@ import {
   type Size,
 } from "@/lib/products";
 import { useCart } from "./cart-provider";
+import { ProductReviews } from "./product-reviews";
 
 export function ProductDetail({
   product,
@@ -413,6 +414,12 @@ export function ProductDetail({
           </div>
         </div>
       )}
+
+      <ProductReviews
+        article={active.article}
+        gender={active.gender}
+        productName={groupedName ?? active.name}
+      />
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { formatIDR } from "@/lib/format";
 import { supabase } from "@/lib/supabase";
 import { getMember, memberCode, type Member } from "@/lib/members";
+import { hasFreeShippingBenefit } from "@/lib/reviews";
 import { hasWidePreview } from "@/lib/products";
 import { regions } from "@/lib/regions";
 import { useCart } from "./cart-provider";
@@ -94,9 +95,13 @@ export function Checkout() {
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [member, setMember] = useState<Member | null>(null);
+  const [freeShipping, setFreeShipping] = useState(false);
 
   useEffect(() => {
-    getMember().then(setMember);
+    getMember().then((row) => {
+      setMember(row);
+      if (row) void hasFreeShippingBenefit().then(setFreeShipping);
+    });
   }, []);
 
   const itemCount = items.reduce((total, item) => total + item.qty, 0);
@@ -105,7 +110,11 @@ export function Checkout() {
     fullAddress.trim().length > 0 && /^\d{5}$/.test(postalCode.trim());
   const zone = getShippingZone(city, fullAddress, postalCode);
   const baseShipping = shippingZones[zone].prices[courier];
-  const memberDiscount = member ? Math.round(baseShipping / 2) : 0;
+  const memberDiscount = member
+    ? freeShipping
+      ? baseShipping
+      : Math.round(baseShipping / 2)
+    : 0;
   const serviceFee = service === "cepat" ? 5000 : 0;
   const insuranceFee = insurance ? INSURANCE_COST : 0;
   const shipping = addressReady
@@ -115,7 +124,7 @@ export function Checkout() {
     const base = shippingZones[zone].prices[item.id];
     return {
       ...item,
-      price: base - (member ? Math.round(base / 2) : 0) + serviceFee + insuranceFee,
+      price: base - (member ? (freeShipping ? base : Math.round(base / 2)) : 0) + serviceFee + insuranceFee,
     };
   });
   const total = Math.max(0, subtotal + (addressReady ? shipping : 0) - discount);
@@ -320,8 +329,10 @@ export function Checkout() {
 
             {member ? (
               <p className="rv-member-hint">
-                Member {memberCode(member.member_number)} aktif &middot; ongkir kamu
-                sudah dipotong 50%.
+                Member {memberCode(member.member_number)} aktif &middot;{" "}
+                {freeShipping
+                  ? "ongkir kamu GRATIS 100% berkat review yang kamu kirim."
+                  : "ongkir kamu sudah dipotong 50%. Kirim review untuk ongkir gratis 100%."}
               </p>
             ) : (
               <p className="rv-member-hint">
@@ -514,7 +525,10 @@ export function Checkout() {
             )}
             {member && memberDiscount > 0 && (
               <div className="rv-line rv-member-line">
-                <span>Diskon member {memberCode(member.member_number)} (50% ongkir)</span>
+                <span>
+                  Diskon member {memberCode(member.member_number)} (
+                  {freeShipping ? "100% ongkir gratis" : "50% ongkir"})
+                </span>
                 <strong>-{formatIDR(memberDiscount)}</strong>
               </div>
             )}

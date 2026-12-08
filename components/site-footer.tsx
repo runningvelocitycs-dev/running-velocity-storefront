@@ -1,5 +1,42 @@
 import Link from "next/link";
 
+function MailIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <rect x="3" y="5" width="18" height="14" rx="2.5" />
+      <path d="m4 7 8 6 8-6" />
+    </svg>
+  );
+}
+
+function PhoneIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6.2 3.5h3l1.4 3.6-1.9 1.6a12.5 12.5 0 0 0 6.6 6.6l1.6-1.9 3.6 1.4v3c0 1.3-1.1 2.4-2.4 2.3C10.6 19.4 4.6 13.4 3.9 5.9 3.8 4.6 4.9 3.5 6.2 3.5Z" />
+    </svg>
+  );
+}
+
 function InstagramIcon() {
   return (
     <svg
@@ -34,25 +71,72 @@ function TikTokIcon() {
   );
 }
 
+const columns = [
+  {
+    title: "Koleksi",
+    links: [
+      { label: "Semua produk", href: "/#shop" },
+      { label: "Timeless Stone", href: "/?article=Timeless%20Stone#shop" },
+      { label: "Olive Army", href: "/?article=Olive%20Army#shop" },
+      { label: "Pre-order", href: "/preorder-data" },
+    ],
+  },
+  {
+    title: "Bantuan",
+    links: [
+      { label: "Cek pesanan", href: "/orders" },
+      { label: "Cek pre-order", href: "/preorder-data" },
+      { label: "Cara beli", href: "/#cara" },
+      { label: "Panduan ukuran", href: "/products/timeless-stone-pria" },
+    ],
+  },
+  {
+    title: "Tentang RV",
+    links: [
+      { label: "Tentang kami", href: "/#about" },
+      { label: "Member", href: "/member" },
+      { label: "Instagram", href: "https://www.instagram.com/runningvelocity/" },
+      { label: "TikTok", href: "https://www.tiktok.com/@runningvelocity" },
+    ],
+  },
+];
+
 export function SiteFooter() {
   return (
     <footer className="y-footer" id="kontak">
-      <div className="container">
-        <div className="y-footer-contact">
-          <Link href="/" aria-label="Running Velocity home" className="y-contact-brand">
+      <div className="container y-footer-grid">
+        <div className="y-footer-brand">
+          <Link href="/" aria-label="Running Velocity home" className="y-footer-logo">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/logo-light.png" alt="Running Velocity" className="footer-logo" />
+            <img src="/logo-light.png" alt="Running Velocity" />
           </Link>
 
-          <a className="y-contact-email" href="mailto:runningvelocity.cs@gmail.com">
-            runningvelocity.cs@gmail.com
+          <p className="y-footer-tagline">
+            Performance running wear untuk pelari yang serius soal kenyamanan.
+          </p>
+
+          <a className="y-footer-contact" href="mailto:runningvelocity.cs@gmail.com">
+            <span className="y-footer-icon">
+              <MailIcon />
+            </span>
+            <span className="y-footer-contact-text">
+              <span className="y-footer-contact-label">Email</span>
+              <span className="y-footer-contact-value">runningvelocity.cs@gmail.com</span>
+            </span>
           </a>
 
-          <a className="y-contact-phone" href="tel:+628996979955">
-            0899 6979 955
+          <a className="y-footer-contact" href="tel:+628996979955">
+            <span className="y-footer-icon">
+              <PhoneIcon />
+            </span>
+            <span className="y-footer-contact-text">
+              <span className="y-footer-contact-label">Telepon</span>
+              <span className="y-footer-contact-value">0899 6979 955</span>
+            </span>
           </a>
 
-          <div className="y-contact-social" aria-label="Media sosial Running Velocity">
+          <p className="y-footer-social-title">Media sosial</p>
+          <div className="y-footer-social" aria-label="Media sosial Running Velocity">
             <a
               href="https://www.instagram.com/runningvelocity/"
               target="_blank"
@@ -72,16 +156,35 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="y-footer-bottom">
-          <div className="y-footer-links">
-            <Link href="/#shop">Koleksi</Link>
-            <Link href="/#cara">Cara beli</Link>
-            <Link href="/orders">Cek pesanan</Link>
-            <Link href="/preorder-data">Cek pre-order</Link>
-            <Link href="/#about">Tentang</Link>
-          </div>
-          <p>&copy; 2026 Running Velocity. Prototype demo.</p>
-        </div>
+        <nav className="y-footer-nav" aria-label="Tautan footer">
+          {columns.map((column) => (
+            <div key={column.title} className="y-footer-col">
+              <h2>{column.title}</h2>
+              <ul>
+                {column.links.map((link) => {
+                  const external = link.href.startsWith("http");
+                  return (
+                    <li key={link.label}>
+                      <Link
+                        href={link.href}
+                        {...(external
+                          ? { target: "_blank", rel: "noopener noreferrer" }
+                          : {})}
+                      >
+                        {link.label}
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+        </nav>
+      </div>
+
+      <div className="container y-footer-bottom">
+        <p>&copy; 2026 Running Velocity. Semua hak dilindungi.</p>
+        <p className="y-footer-locale">Indonesia &middot; IDR (Rp)</p>
       </div>
     </footer>
   );

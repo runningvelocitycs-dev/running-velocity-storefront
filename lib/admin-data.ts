@@ -165,3 +165,46 @@ export async function deleteProduct(id: string) {
   const { error } = await supabase.from("products").delete().eq("id", id);
   return error?.message ?? null;
 }
+
+export type ReviewRow = {
+  id: string;
+  created_at: string;
+  user_id: string;
+  member_number: number | null;
+  article: string;
+  gender: string | null;
+  product_name: string;
+  author_name: string;
+  rating: number;
+  comment: string;
+  image_url: string | null;
+  status: string;
+};
+
+export async function fetchReviews(): Promise<Result<ReviewRow>> {
+  if (!supabase) return { data: [], error: "Supabase belum terhubung" };
+  const { data, error } = await supabase
+    .from("reviews")
+    .select("*")
+    .order("created_at", { ascending: false });
+  return {
+    data: (data as ReviewRow[]) ?? [],
+    error: error?.message ?? null,
+  };
+}
+
+export async function updateReviewStatus(id: string, status: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase
+    .from("reviews")
+    .update({ status })
+    .eq("id", id);
+  return error?.message ?? null;
+}
+
+export async function deleteReview(id: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase.from("reviews").delete().eq("id", id);
+  return error?.message ?? null;
+}
+

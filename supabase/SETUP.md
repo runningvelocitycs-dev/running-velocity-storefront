@@ -14,7 +14,8 @@ Belum ada kode aplikasi yang diubah pada tahap ini.
 1. Di dashboard project, buka **SQL Editor**.
 2. Klik **New query**.
 3. Salin seluruh isi `supabase/schema.sql`, paste, lalu klik **Run**.
-4. Pastikan tidak ada error merah.
+4. Jalankan juga isi `supabase/migrations/004_reviews.sql` untuk tabel review & foto review.
+5. Pastikan tidak ada error merah.
 
 Schema ini membuat tabel:
 
@@ -24,6 +25,8 @@ Schema ini membuat tabel:
 | `products` | Katalog + stok (bisa diedit dari admin) |
 | `orders` | Pesanan checkout + status |
 | `preorders` | Pesanan pre-order + progres kuota |
+| `reviews` | Review member (butuh persetujuan admin) |
+| `review-images` | Bucket foto review di Supabase Storage |
 
 ## 3. Buat user admin
 

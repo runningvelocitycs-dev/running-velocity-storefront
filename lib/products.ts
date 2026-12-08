@@ -55,21 +55,29 @@ const timelessShortImages: Record<Gender, string[]> = {
   Pria: [
     "/products/timeless-stone-pria-pendek-1.png",
     "/products/timeless-stone-pria-pendek-2.png",
+    "/products/timeless-stone-pria-pendek-model.jpg",
+    "/products/timeless-stone-pria-pendek-model-belakang.jpg",
   ],
   Wanita: [
     "/products/timeless-stone-wanita-pendek-1.png",
     "/products/timeless-stone-wanita-pendek-2.png",
+    "/products/timeless-stone-wanita-pendek-model.jpg",
+    "/products/timeless-stone-wanita-pendek-model-belakang.jpg",
   ],
 };
 
-const timelessLongImages: Record<string, { front: string; back: string }> = {
+const timelessLongImages: Record<string, { front: string; back: string; model?: string; modelBack?: string }> = {
   "Pria|Lengan Panjang": {
     front: "/products/timeless-stone-pria-panjang-depan.png",
     back: "/products/timeless-stone-pria-panjang-belakang.png",
+    model: "/products/timeless-stone-pria-panjang-model.jpg",
+    modelBack: "/products/timeless-stone-pria-panjang-model-belakang.jpg",
   },
   "Wanita|Lengan Panjang": {
     front: "/products/timeless-stone-wanita-panjang-depan.png",
     back: "/products/timeless-stone-wanita-panjang-belakang.png",
+    model: "/products/timeless-stone-wanita-model.jpg",
+    modelBack: "/products/timeless-stone-wanita-panjang-model-belakang.jpg",
   },
 };
 
@@ -90,11 +98,15 @@ const oliveMenLongImages = [
 const oliveWomenShortImages = [
   "/products/olive-army-wanita-pendek-1.png",
   "/products/olive-army-wanita-pendek-2.png",
+  "/products/olive-army-wanita-pendek-model.jpg",
+  "/products/olive-army-wanita-pendek-model-belakang.jpg",
 ];
 
 const oliveWomenLongImages = [
   "/products/olive-army-wanita-panjang-1.png",
   "/products/olive-army-wanita-panjang-2.png",
+  "/products/olive-army-wanita-panjang-model.jpg",
+  "/products/olive-army-wanita-panjang-model-belakang.jpg",
 ];
 
 const menSizeChart: Product["sizeChart"] = [
@@ -183,7 +195,12 @@ function makeProduct(article: ArticleConfig, variant: VariantConfig): Product {
     ? variant.sleeve === "Lengan Pendek"
       ? timelessShortImages[variant.gender]
       : timelessPair
-        ? [timelessPair.front, timelessPair.back]
+        ? [
+            timelessPair.front,
+            timelessPair.back,
+            ...(timelessPair.model ? [timelessPair.model] : []),
+            ...(timelessPair.modelBack ? [timelessPair.modelBack] : []),
+          ]
         : [article.image]
     : isOliveMen
       ? variant.sleeve === "Lengan Pendek"
@@ -224,6 +241,18 @@ export const products: Product[] = articles.flatMap((article) =>
   variants.map((variant) => makeProduct(article, variant)),
 );
 
+/** Foto yang menampilkan model diposisikan di bawah, foto jersey saja di atas. */
+const modelPhotoFiles = new Set([
+  "/products/olive-army-pria-pendek-3.png",
+  "/products/olive-army-pria-pendek-4.png",
+  "/products/olive-army-pria-panjang-3.png",
+  "/products/olive-army-pria-panjang-4.png",
+]);
+
+function isModelImage(src: string) {
+  return src.endsWith(".jpg") || modelPhotoFiles.has(src);
+}
+
 /** Satu produk per artikel + gender, dengan lengan pendek & panjang sebagai varian. */
 export type GroupedProduct = Product & { variants: Product[] };
 
@@ -241,6 +270,44 @@ export function groupProducts(items: Product[]): GroupedProduct[] {
       group.find((item) => item.sleeve === "Lengan Pendek") ?? group[0];
     const long = group.find((item) => item.sleeve === "Lengan Panjang");
     const slug = slugify(`${short.article} ${short.gender}`);
+    const galleryImages = [...short.images, ...(long?.images ?? [])];
+    // Foto model diletakkan paling bawah, preview kartu tetap memakai foto jersey.
+    const productImages = galleryImages.filter((image) => !isModelImage(image));
+    const modelImages = galleryImages.filter((image) => isModelImage(image));
+    const modelOrder = [
+      "/products/olive-army-pria-pendek-3.png",
+      "/products/olive-army-pria-pendek-4.png",
+      "/products/olive-army-pria-panjang-3.png",
+      "/products/olive-army-pria-panjang-4.png",
+      "/products/timeless-stone-pria-pendek-model.jpg",
+      "/products/timeless-stone-pria-panjang-model.jpg",
+      "/products/timeless-stone-pria-pendek-model-belakang.jpg",
+      "/products/timeless-stone-pria-panjang-model-belakang.jpg",
+      "/products/timeless-stone-wanita-model.jpg",
+      "/products/timeless-stone-wanita-pendek-model.jpg",
+      "/products/timeless-stone-wanita-pendek-model-belakang.jpg",
+      "/products/timeless-stone-wanita-panjang-model-belakang.jpg",
+      "/products/olive-army-wanita-panjang-model.jpg",
+      "/products/olive-army-wanita-pendek-model.jpg",
+      "/products/olive-army-wanita-pendek-model-belakang.jpg",
+      "/products/olive-army-wanita-panjang-model-belakang.jpg",
+    ];
+    modelImages.sort(
+      (a, b) =>
+        (modelOrder.indexOf(a) < 0 ? 99 : modelOrder.indexOf(a)) -
+        (modelOrder.indexOf(b) < 0 ? 99 : modelOrder.indexOf(b)),
+    );
+    const orderedVariants = group.map((item) => ({
+      ...item,
+      images: item.images.filter((image) => !isModelImage(image)),
+    }));
+    if (modelImages.length && orderedVariants.length) {
+      const lastIndex = orderedVariants.length - 1;
+      orderedVariants[lastIndex] = {
+        ...orderedVariants[lastIndex],
+        images: [...orderedVariants[lastIndex].images, ...modelImages],
+      };
+    }
     return {
       ...short,
       id: slug,
@@ -248,8 +315,8 @@ export function groupProducts(items: Product[]): GroupedProduct[] {
       name: `${short.article} - ${short.gender}`,
       category: `${short.gender} · Pendek / Panjang`,
       price: Math.min(...group.map((item) => item.price)),
-      images: [...short.images, ...(long?.images ?? [])],
-      variants: group,
+      images: [...productImages, ...modelImages],
+      variants: orderedVariants,
     };
   });
 }
