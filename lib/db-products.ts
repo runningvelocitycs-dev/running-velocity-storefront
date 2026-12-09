@@ -1,5 +1,11 @@
 import { supabase } from "./supabase";
-import { products as demoProducts, type Product, type Size } from "./products";
+import {
+  products as demoProducts,
+  groupProducts,
+  type GroupedProduct,
+  type Product,
+  type Size,
+} from "./products";
 
 type ProductRow = {
   id: string;
@@ -69,6 +75,26 @@ export async function fetchProducts(): Promise<Product[]> {
     .eq("active", true);
   if (error || !data?.length) return [];
   return (data as ProductRow[]).map(rowToProduct);
+}
+
+export async function fetchGroupedProductBySlug(
+  slug: string,
+): Promise<GroupedProduct | null> {
+  const items = await fetchProducts();
+  if (!items.length) return null;
+  return groupProducts(items).find((item) => item.slug === slug) ?? null;
+}
+
+export async function fetchProductBySlug(slug: string): Promise<Product | null> {
+  if (!supabase) return null;
+  const { data, error } = await supabase
+    .from("products")
+    .select("*")
+    .eq("slug", slug)
+    .eq("active", true)
+    .maybeSingle();
+  if (error || !data) return null;
+  return rowToProduct(data as ProductRow);
 }
 
 export async function seedDemoProducts() {

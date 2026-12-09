@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 import { useCart } from "./cart-provider";
 
 function BagIcon() {
@@ -22,8 +23,20 @@ function BagIcon() {
   );
 }
 
+const navLinks = [
+  { href: "/#shop", label: "Koleksi" },
+  { href: "/#cara", label: "Cara beli" },
+  { href: "/member", label: "Member" },
+  { href: "/orders", label: "Cek pesanan" },
+  { href: "/preorder-data", label: "Pre-order" },
+  { href: "/about", label: "Tentang" },
+  { href: "/contact", label: "Kontak" },
+  { href: "/faq", label: "FAQ" },
+];
+
 export function SiteHeader() {
   const { count, openCart } = useCart();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   return (
     <header className="y-header">
@@ -34,14 +47,11 @@ export function SiteHeader() {
         </Link>
 
         <nav className="y-nav" aria-label="Navigasi utama">
-          <Link href="/#shop">Koleksi</Link>
-          <Link href="/#cara">Cara beli</Link>
-          <Link href="/member">Member</Link>
-          <Link href="/orders">Cek pesanan</Link>
-          <Link href="/preorder-data">Pre-order</Link>
-          <Link href="/about">Tentang</Link>
-          <Link href="/contact">Kontak</Link>
-          <Link href="/faq">FAQ</Link>
+          {navLinks.map((link) => (
+            <Link key={link.href} href={link.href}>
+              {link.label}
+            </Link>
+          ))}
         </nav>
 
         <div className="y-header-actions">
@@ -65,8 +75,41 @@ export function SiteHeader() {
             <BagIcon />
             <span className="y-cart-count">{count}</span>
           </button>
+          <button
+            type="button"
+            className="y-menu-btn"
+            aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+            aria-expanded={menuOpen}
+            onClick={() => setMenuOpen((open) => !open)}
+          >
+            <span className={menuOpen ? "open" : ""} aria-hidden="true" />
+          </button>
         </div>
       </div>
+
+      {menuOpen && (
+        <nav className="y-mobile-nav" aria-label="Navigasi seluler">
+          <div className="container">
+            {navLinks.map((link) => (
+              <Link
+                key={link.href}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+              >
+                {link.label}
+              </Link>
+            ))}
+            <a
+              href="https://wa.me/628996979955"
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMenuOpen(false)}
+            >
+              Chat WhatsApp
+            </a>
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

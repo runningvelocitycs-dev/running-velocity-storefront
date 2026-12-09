@@ -265,7 +265,14 @@ export function groupProducts(items: Product[]): GroupedProduct[] {
     else buckets.set(key, [item]);
   }
 
-  return [...buckets.values()].map((group) => {
+  return [...buckets.values()].map((bucket) => {
+    const group = [...bucket].sort((a, b) =>
+      a.sleeve === "Lengan Pendek"
+        ? -1
+        : b.sleeve === "Lengan Pendek"
+          ? 1
+          : 0,
+    );
     const short =
       group.find((item) => item.sleeve === "Lengan Pendek") ?? group[0];
     const long = group.find((item) => item.sleeve === "Lengan Panjang");

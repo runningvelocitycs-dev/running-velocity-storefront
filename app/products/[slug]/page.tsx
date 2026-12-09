@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
-import { ProductDetail } from "@/components/product-detail";
+import { ProductPageLoader } from "@/components/product-page-loader";
 import {
   getGroupedProduct,
   getProduct,
@@ -41,18 +40,11 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
-  const group = getGroupedProduct(slug);
-  if (group) {
-    return (
-      <ProductDetail
-        product={group.variants[0]}
-        variants={group.variants}
-        groupedName={group.name}
-      />
-    );
-  }
-
-  const product = getProduct(slug);
-  if (!product) notFound();
-  return <ProductDetail product={product} />;
+  return (
+    <ProductPageLoader
+      slug={slug}
+      fallbackGroup={getGroupedProduct(slug) ?? null}
+      fallbackProduct={getProduct(slug) ?? null}
+    />
+  );
 }
