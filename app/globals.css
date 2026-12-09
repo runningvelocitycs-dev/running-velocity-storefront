@@ -5210,3 +5210,223 @@ img {
   border: 1px solid var(--line);
   border-radius: 8px;
 }
+
+/* Papan pre-order publik & pembayaran PO */
+.rv-po-board {
+  padding: 56px 0;
+}
+
+.rv-po-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 28px;
+}
+
+.rv-po-head h2 {
+  margin: 8px 0 0;
+  font-size: clamp(26px, 3vw, 38px);
+  letter-spacing: -0.035em;
+}
+
+.rv-po-head > p {
+  max-width: 420px;
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.rv-po-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 24px;
+}
+
+.rv-po-stat {
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.rv-po-stat > div:first-child {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rv-po-stat strong {
+  font-size: 14px;
+}
+
+.rv-po-stat span {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.rv-po-bar {
+  height: 6px;
+  margin-top: 12px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.rv-po-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lime);
+}
+
+.rv-po-stat small {
+  display: block;
+  margin-top: 8px;
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.rv-po-table-wrap {
+  margin-top: 18px;
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.rv-po-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.rv-po-table th,
+.rv-po-table td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.rv-po-table th {
+  background: var(--accent-soft);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rv-po-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+.rv-po-table a {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.rv-po-wait,
+.rv-po-due,
+.rv-po-paid {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.rv-po-wait {
+  background: #f0efe9;
+  color: var(--muted);
+}
+
+.rv-po-due {
+  background: #fdeec7;
+  color: #8a5a00;
+}
+
+.rv-po-paid {
+  background: #e5f5e8;
+  color: #17663a;
+}
+
+.po-payment {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.po-payment .qris-image {
+  max-width: 240px;
+}
+
+.po-paid,
+.po-wait {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+.po-proof-form {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.po-proof-form label {
+  display: grid;
+  gap: 6px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.po-proof-form input {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.admin-notify {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--accent-soft);
+}
+
+.admin-notify > strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 12px;
+}
+
+.admin-notify-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 11px;
+}
+
+.admin-notify-row a {
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.admin-notify button {
+  margin-top: 10px;
+}
+
+@media (max-width: 720px) {
+  .rv-po-head {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .rv-po-stats {
+    grid-template-columns: 1fr;
+  }
+}
+

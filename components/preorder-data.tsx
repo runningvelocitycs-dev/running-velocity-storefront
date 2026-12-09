@@ -148,9 +148,8 @@ export function PreorderData() {
       </div>
 
       <p className="form-note">
-        Data tersimpan di browser perangkat ini (localStorage). Untuk mengakses
-        dari perangkat lain atau mengumpulkan data dari banyak pembeli,
-        dibutuhkan backend/database.
+        Data pre-order tersimpan terpusat di Supabase dan bisa dilihat admin.
+        Gunakan ID pre-order untuk mengecek status dari perangkat mana pun.
       </p>
     </div>
   );

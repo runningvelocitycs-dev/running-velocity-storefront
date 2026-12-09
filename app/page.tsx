@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CatalogGrid } from "@/components/catalog-grid";
 import { HeroCarousel } from "@/components/hero-carousel";
+import { PreorderBoard } from "@/components/preorder-board";
 import { products } from "@/lib/products";
 
 const blackProduct = products.find((product) => product.article === "Timeless Stone");
@@ -75,6 +76,10 @@ export default function HomePage() {
       </section>
 
       <CatalogGrid />
+
+      <div className="container">
+        <PreorderBoard />
+      </div>
 
       <section className="y-how" id="cara">
         <div className="container">

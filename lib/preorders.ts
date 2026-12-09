@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { getMember } from "./members";
 
 export type Preorder = {
   id: string;
@@ -9,6 +10,13 @@ export type Preorder = {
   contact: string;
   createdAt: string;
   status: string;
+  member_number?: number | null;
+  member_name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  price?: number;
+  payment_status?: string;
+  payment_proof?: string | null;
 };
 
 const STORAGE_KEY = "rv_preorders";
@@ -17,9 +25,10 @@ const STORAGE_KEY = "rv_preorders";
 export const PREORDER_QUOTA = 12;
 
 export const PREORDER_RULE =
-  `Pre-order akan diproses setelah kuota produksi ${PREORDER_QUOTA} pcs ` +
-  "per artikel terpenuhi. Jika kuota belum tercapai, pesanan tetap tersimpan " +
-  "dan akan diproses bersamaan saat produksi dimulai.";
+  `Pre-order akan diproses setelah kuota produksi ${PREORDER_QUOTA} pembeli ` +
+  "per artikel terpenuhi. Sebelum kuota penuh, pembeli belum perlu membayar. " +
+  "Saat kuota terpenuhi, semua pembeli wajib membayar penuh dan akan dikabari " +
+  "lewat email serta WhatsApp.";
 
 export type PublicPreorder = {
   code: string;
@@ -29,6 +38,9 @@ export type PublicPreorder = {
   qty: number;
   status: string;
   created_at: string;
+  member_number: number | null;
+  price: number;
+  payment_status: string;
 };
 
 /** Detail pre-order yang aman dibaca pembeli cukup dengan ID pre-order. */
@@ -53,7 +65,22 @@ export async function fetchPreorderByCode(
     qty: local.qty,
     status: local.status,
     created_at: local.createdAt,
+    member_number: local.member_number ?? null,
+    price: local.price ?? 0,
+    payment_status: local.payment_status ?? "belum bayar",
   };
+}
+
+/** Daftar pre-order publik (tanpa kontak pribadi) untuk papan pre-order. */
+export async function fetchPublicPreorders(): Promise<PublicPreorder[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase
+    .from("preorders_public")
+    .select("*")
+    .order("created_at", { ascending: true })
+    .limit(200);
+  if (error) return [];
+  return (data ?? []) as PublicPreorder[];
 }
 
 export function readPreorders(): Preorder[] {
@@ -69,13 +96,27 @@ export function readPreorders(): Preorder[] {
 }
 
 export async function savePreorder(
-  input: Pick<Preorder, "product" | "article" | "size" | "qty" | "contact">,
+  input: Pick<
+    Preorder,
+    | "product"
+    | "article"
+    | "size"
+    | "qty"
+    | "contact"
+    | "price"
+    | "member_number"
+    | "member_name"
+    | "email"
+    | "phone"
+  >,
 ): Promise<Preorder> {
+  const member = await getMember().catch(() => null);
   const entry: Preorder = {
     ...input,
     id: `PO-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
     createdAt: new Date().toISOString(),
     status: "Menunggu kuota produksi",
+    payment_status: "belum bayar",
   };
 
   if (supabase) {
@@ -87,6 +128,12 @@ export async function savePreorder(
       qty: entry.qty,
       contact: entry.contact,
       status: entry.status,
+      price: entry.price ?? 0,
+      member_id: member?.user_id ?? null,
+      member_number: entry.member_number ?? member?.member_number ?? null,
+      member_name: entry.member_name ?? member?.full_name ?? null,
+      email: entry.email ?? null,
+      phone: entry.phone ?? null,
     });
     if (!error) return entry;
   }
@@ -94,6 +141,36 @@ export async function savePreorder(
   const next = [...readPreorders(), entry];
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
   return entry;
+}
+
+/** Kirim bukti pembayaran PO setelah kuota terpenuhi. */
+export async function submitPreorderPayment(
+  code: string,
+  proof: File,
+): Promise<string | null> {
+  if (!supabase) return "Supabase belum terhubung";
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.user) return "Masuk sebagai member untuk mengirim bukti bayar.";
+
+  const ext = proof.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${session.user.id}/${Date.now()}.${ext}`;
+  const { error: uploadError } = await supabase.storage
+    .from("po-proofs")
+    .upload(path, proof, { contentType: proof.type });
+  if (uploadError) return uploadError.message;
+
+  const proofUrl = supabase.storage.from("po-proofs").getPublicUrl(path).data
+    .publicUrl;
+  const { error } = await supabase
+    .from("preorders")
+    .update({
+      payment_proof: proofUrl,
+      payment_status: "menunggu verifikasi",
+    })
+    .eq("code", code);
+  return error?.message ?? null;
 }
 
 export function clearPreorders() {
@@ -105,4 +182,11 @@ export function preorderQtyForArticle(orders: Preorder[], article: string) {
   return orders
     .filter((order) => order.article === article)
     .reduce((total, order) => total + order.qty, 0);
+}
+
+export function preorderEntriesForArticle(
+  orders: Pick<PublicPreorder, "article">[],
+  article: string,
+) {
+  return orders.filter((order) => order.article === article).length;
 }

@@ -3,9 +3,12 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { formatIDR } from "@/lib/format";
+import { QrisImage } from "./qris-image";
 import {
   fetchPreorderByCode,
   PREORDER_RULE,
+  submitPreorderPayment,
   type PublicPreorder,
 } from "@/lib/preorders";
 
@@ -15,6 +18,27 @@ export function PreorderDetail({ code }: { code: string }) {
   const [order, setOrder] = useState<PublicPreorder | null>(null);
   const [loading, setLoading] = useState(true);
   const [copied, setCopied] = useState(false);
+  const [proof, setProof] = useState<File | null>(null);
+  const [paymentMessage, setPaymentMessage] = useState("");
+  const [sending, setSending] = useState(false);
+
+  async function handlePayment() {
+    if (!proof) {
+      setPaymentMessage("Pilih foto bukti pembayaran dulu.");
+      return;
+    }
+    setSending(true);
+    setPaymentMessage("");
+    const error = await submitPreorderPayment(order!.code, proof);
+    setSending(false);
+    setPaymentMessage(
+      error ?? "Bukti pembayaran terkirim. Menunggu verifikasi admin.",
+    );
+    if (!error) {
+      const fresh = await fetchPreorderByCode(order!.code);
+      if (fresh) setOrder(fresh);
+    }
+  }
 
   useEffect(() => {
     setLookup(code);
@@ -78,6 +102,50 @@ export function PreorderDetail({ code }: { code: string }) {
           <span>Jumlah</span>
           <strong>{order.qty} pcs</strong>
         </div>
+
+        {order.status === "Siap bayar penuh" ? (
+          <div className="order-how po-payment">
+            <strong>Kuota penuh — wajib bayar penuh</strong>
+            <p>
+              Total pembayaran {formatIDR(order.price * order.qty)}. Bayar via
+              QRIS Bank Blu lalu kirim bukti pembayaran.
+            </p>
+            <QrisImage />
+            {order.payment_status === "lunas" ? (
+              <p className="po-paid">Pembayaran lunas. Terima kasih!</p>
+            ) : order.payment_status === "menunggu verifikasi" ? (
+              <p className="po-wait">Bukti terkirim. Menunggu verifikasi admin.</p>
+            ) : (
+              <div className="po-proof-form">
+                <label>
+                  Foto bukti pembayaran
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(event) => setProof(event.target.files?.[0] ?? null)}
+                  />
+                </label>
+                <button
+                  type="button"
+                  className="button button-primary button-full"
+                  onClick={() => void handlePayment()}
+                  disabled={sending}
+                >
+                  {sending ? "Mengirim..." : "Kirim bukti pembayaran"}
+                </button>
+                {paymentMessage && <p className="form-note">{paymentMessage}</p>}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="order-how">
+            <strong>Belum perlu bayar</strong>
+            <p>
+              Pembayaran dibuka setelah kuota 12 pembeli per artikel terpenuhi.
+              Kami akan mengabari lewat email dan WhatsApp.
+            </p>
+          </div>
+        )}
 
         <div className="order-how">
           <strong>Kapan pre-order diproses?</strong>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { formatIDR } from "@/lib/format";
 import { PREORDER_RULE, savePreorder } from "@/lib/preorders";
+import { getMember, memberCode, type Member } from "@/lib/members";
 import {
   hasWidePreview,
   usesNaturalGallery,
@@ -34,12 +35,20 @@ export function ProductDetail({
   const [preorderContact, setPreorderContact] = useState("");
   const [preorderError, setPreorderError] = useState("");
   const [preorderSaved, setPreorderSaved] = useState<string | null>(null);
+  const [member, setMember] = useState<Member | null>(null);
   const galleryImages = variants
     ? variants.flatMap((item) => item.images)
     : product.images;
   const widePreview = hasWidePreview(active);
   const naturalGallery = usesNaturalGallery(active);
   const stock = active.stock[size] ?? 0;
+
+  useEffect(() => {
+    getMember().then((row) => {
+      setMember(row);
+      if (row) setPreorderContact(row.email || row.phone || "");
+    });
+  }, []);
 
   function chooseVariant(index: number) {
     const next = variants?.[index];
@@ -70,12 +79,18 @@ export function ProductDetail({
         );
         return;
       }
+      const isEmail = contact.includes("@");
       const entry = await savePreorder({
         product: active.name,
         article: active.article,
         size,
         qty,
         contact,
+        price: active.price,
+        member_number: member?.member_number ?? null,
+        member_name: member?.full_name ?? null,
+        email: isEmail ? contact : member?.email ?? null,
+        phone: isEmail ? member?.phone ?? null : contact,
       });
       setPreorderSaved(entry.id);
       return;
@@ -244,6 +259,11 @@ export function ProductDetail({
             <div className="preorder-box">
               <strong>Stok habis? Tetap bisa pesan</strong>
               <p>{PREORDER_RULE}</p>
+              {member && (
+                <p className="preorder-member-hint">
+                  Tercatat sebagai member {memberCode(member.member_number)}.
+                </p>
+              )}
               <label className="preorder-check">
                 <input
                   type="checkbox"
@@ -288,7 +308,7 @@ export function ProductDetail({
 
           {preorderSaved && (
             <p className="preorder-success" role="status">
-              Pre-order {preorderSaved} tersimpan.{" "}
+              Pre-order {preorderSaved} tersimpan. Belum perlu bayar sampai kuota 12 pembeli tercapai.{" "}
               <Link href={`/preorders/detail?code=${encodeURIComponent(preorderSaved)}`}>
                 Lihat detail pre-order &rarr;
               </Link>

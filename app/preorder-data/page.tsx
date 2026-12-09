@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PreorderData } from "@/components/preorder-data";
+import { PreorderBoard } from "@/components/preorder-board";
 import { PreorderLookup } from "@/components/preorder-lookup";
 
 export const metadata: Metadata = {
@@ -19,6 +20,8 @@ export default function PreorderDataPage() {
       </div>
 
       <PreorderLookup />
+
+      <PreorderBoard />
 
       <div className="preorder-internal">
         <h2>Progres kuota produksi</h2>

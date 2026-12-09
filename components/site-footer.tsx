@@ -93,6 +93,7 @@ const columns = [
       { label: "Timeless Stone", href: "/?article=Timeless%20Stone#shop" },
       { label: "Olive Army", href: "/?article=Olive%20Army#shop" },
       { label: "Pre-order", href: "/preorder-data" },
+      { label: "Daftar pembeli PO", href: "/preorder-data#daftar-po" },
     ],
   },
   {

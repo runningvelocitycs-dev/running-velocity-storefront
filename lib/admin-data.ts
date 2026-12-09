@@ -52,6 +52,14 @@ export type PreorderRow = {
   contact: string;
   status: string;
   created_at: string;
+  member_number: number | null;
+  member_name: string | null;
+  email: string | null;
+  phone: string | null;
+  price: number;
+  payment_status: string;
+  payment_proof: string | null;
+  notified: boolean;
 };
 
 type Result<T> = { data: T[]; error: string | null };
@@ -95,6 +103,24 @@ export async function updatePreorderStatus(id: string, status: string) {
     .from("preorders")
     .update({ status })
     .eq("id", id);
+  return error?.message ?? null;
+}
+
+export async function updatePreorderPayment(id: string, status: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase
+    .from("preorders")
+    .update({ payment_status: status })
+    .eq("id", id);
+  return error?.message ?? null;
+}
+
+export async function markPreorderNotified(article: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase
+    .from("preorders")
+    .update({ notified: true })
+    .eq("article", article);
   return error?.message ?? null;
 }
 

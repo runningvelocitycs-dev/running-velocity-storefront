@@ -20,6 +20,8 @@ import {
   updateOrderPaymentStatus,
   type PaymentConfirmationRow,
   updatePreorderStatus,
+  updatePreorderPayment,
+  markPreorderNotified,
   updateProductStock,
   upsertProduct,
   type MemberRow,
@@ -28,6 +30,7 @@ import {
 } from "@/lib/admin-data";
 import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 import { memberCode } from "@/lib/members";
+import { PREORDER_QUOTA } from "@/lib/preorders";
 
 type Tab = "stok" | "produk" | "pesanan" | "preorder" | "pembayaran" | "member" | "review";
 
@@ -580,46 +583,164 @@ export function AdminPanel() {
           {preorders.length === 0 ? (
             <p className="admin-note">Belum ada pre-order.</p>
           ) : (
-            preorders.map((order) => (
-              <div className="admin-card" key={order.id}>
-                <div>
-                  <strong>{order.code}</strong>
-                  <p>
-                    {order.product} · {order.size} · {order.qty} pcs ·{" "}
-                    {order.contact}
-                  </p>
+            <>
+              <p className="admin-note">
+                Kuota dihitung per entri pembeli: {PREORDER_QUOTA} pembeli per
+                artikel. Sebelum penuh belum ada pembayaran.
+              </p>
+
+              {["Timeless Stone", "Olive Army"].map((article) => {
+                const rows = preorders.filter((row) => row.article === article);
+                const full = rows.length >= PREORDER_QUOTA;
+                const message = (code: string, product: string, size: string, amount: number) =>
+                  `Halo! Pre-order ${code} (${product} ${size}) sudah mencapai kuota ${PREORDER_QUOTA} pembeli. ` +
+                  `Wajib bayar penuh ${formatIDR(amount)} via QRIS. ` +
+                  `Cek detail: ${typeof window !== "undefined" ? window.location.origin : ""}/preorders/detail?code=${encodeURIComponent(code)}`;
+                return (
+                  <div className="admin-card" key={article}>
+                    <div>
+                      <strong>
+                        {article} · {rows.length}/{PREORDER_QUOTA} pembeli
+                      </strong>
+                      <p>
+                        {full
+                          ? "Kuota penuh — semua pembeli wajib bayar penuh."
+                          : `Kurang ${PREORDER_QUOTA - rows.length} pembeli lagi.`}
+                      </p>
+                    </div>
+                    {full && rows.some((row) => !row.notified) && (
+                      <div className="admin-notify">
+                        <strong>Notifikasi siap dikirim (klik per pembeli)</strong>
+                        {rows.map((row) => {
+                          const text = message(
+                            row.code,
+                            row.product,
+                            row.size,
+                            row.price * row.qty,
+                          );
+                          const wa = row.phone
+                            ? `https://wa.me/${row.phone.replace(/^0/, "62").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(text)}`
+                            : null;
+                          const mail = row.email
+                            ? `mailto:${row.email}?subject=${encodeURIComponent("Pre-order penuh — wajib bayar")}&body=${encodeURIComponent(text)}`
+                            : null;
+                          return (
+                            <div className="admin-notify-row" key={row.id}>
+                              <span>
+                                {row.member_number
+                                  ? memberCode(row.member_number)
+                                  : row.contact}
+                              </span>
+                              {wa && <a href={wa} target="_blank" rel="noopener noreferrer">WA</a>}
+                              {mail && <a href={mail}>Email</a>}
+                            </div>
+                          );
+                        })}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void (async () => {
+                              const error = await markPreorderNotified(article);
+                              setMessage(error ?? `Notifikasi ${article} ditandai terkirim.`);
+                              await loadAll();
+                            })()
+                          }
+                        >
+                          Tandai sudah dikirim
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+
+              {preorders.map((order) => (
+                <div className="admin-card" key={order.id}>
+                  <div>
+                    <strong>
+                      {order.code} ·{" "}
+                      {order.member_number
+                        ? memberCode(order.member_number)
+                        : "-"}
+                    </strong>
+                    <p>
+                      {order.product} · {order.size} · {order.qty} pcs ·{" "}
+                      {formatIDR(order.price * order.qty)}
+                    </p>
+                    <p>
+                      {order.contact} · status: {order.status} · bayar:{" "}
+                      {order.payment_status}
+                    </p>
+                    {order.payment_proof && (
+                      <a
+                        href={order.payment_proof}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Lihat bukti bayar
+                      </a>
+                    )}
+                  </div>
+                  <div className="admin-status">
+                    <select defaultValue={order.status} id={`preorder-${order.id}`}>
+                      <option>Menunggu kuota produksi</option>
+                      <option>Siap bayar penuh</option>
+                      <option>Kuota terpenuhi</option>
+                      <option>Diproduksi</option>
+                      <option>Selesai</option>
+                    </select>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void (async () => {
+                          const select = document.getElementById(
+                            `preorder-${order.id}`,
+                          ) as HTMLSelectElement;
+                          const error = await updatePreorderStatus(
+                            order.id,
+                            select.value,
+                          );
+                          setMessage(error ?? "Status pre-order diperbarui.");
+                          await loadAll();
+                        })()
+                      }
+                    >
+                      Simpan status
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void (async () => {
+                          const error = await updatePreorderPayment(
+                            order.id,
+                            "lunas",
+                          );
+                          setMessage(error ?? "Pembayaran PO ditandai lunas.");
+                          await loadAll();
+                        })()
+                      }
+                    >
+                      Tandai lunas
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        void (async () => {
+                          const error = await updatePreorderPayment(
+                            order.id,
+                            "belum bayar",
+                          );
+                          setMessage(error ?? "Bukti bayar PO ditolak.");
+                          await loadAll();
+                        })()
+                      }
+                    >
+                      Tolak bukti
+                    </button>
+                  </div>
                 </div>
-                <div className="admin-status">
-                  <select
-                    defaultValue={order.status}
-                    id={`preorder-${order.id}`}
-                  >
-                    <option>Menunggu kuota produksi</option>
-                    <option>Kuota terpenuhi</option>
-                    <option>Diproduksi</option>
-                    <option>Selesai</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void (async () => {
-                        const select = document.getElementById(
-                          `preorder-${order.id}`,
-                        ) as HTMLSelectElement;
-                        const error = await updatePreorderStatus(
-                          order.id,
-                          select.value,
-                        );
-                        setMessage(error ?? "Status pre-order diperbarui.");
-                        await loadAll();
-                      })()
-                    }
-                  >
-                    Simpan
-                  </button>
-                </div>
-              </div>
-            ))
+              ))}
+            </>
           )}
         </section>
       )}

@@ -27,6 +27,7 @@ Schema ini membuat tabel:
 | `preorders` | Pesanan pre-order + progres kuota |
 | `reviews` | Review member (butuh persetujuan admin) |
 | `review-images` | Bucket foto review di Supabase Storage |
+| `po-proofs` | Bucket bukti bayar pre-order |
 
 ## 3. Buat user admin
 
