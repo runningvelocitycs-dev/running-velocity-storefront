@@ -38,6 +38,7 @@ export function SiteHeader() {
           <Link href="/#cara">Cara beli</Link>
           <Link href="/member">Member</Link>
           <Link href="/orders">Cek pesanan</Link>
+          <Link href="/preorder-data">Pre-order</Link>
         </nav>
 
         <div className="y-header-actions">
