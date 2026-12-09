@@ -41,6 +41,7 @@ export function SiteHeader() {
           <Link href="/preorder-data">Pre-order</Link>
           <Link href="/about">Tentang</Link>
           <Link href="/contact">Kontak</Link>
+          <Link href="/faq">FAQ</Link>
         </nav>
 
         <div className="y-header-actions">

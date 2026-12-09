@@ -82,6 +82,9 @@ export default function HomePage() {
             <div>
               <p className="y-eyebrow">Caranya gampang</p>
               <h3>Tiga klik, langsung lari.</h3>
+              <Link href="/faq" className="y-text-link">
+                Pertanyaan umum <span aria-hidden="true">&rarr;</span>
+              </Link>
             </div>
           </div>
           <div className="y-how-grid">

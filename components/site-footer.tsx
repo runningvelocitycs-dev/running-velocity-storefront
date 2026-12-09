@@ -102,6 +102,7 @@ const columns = [
       { label: "Cek pesanan", href: "/orders" },
       { label: "Cek pre-order", href: "/preorder-data" },
       { label: "Kontak", href: "/contact" },
+      { label: "FAQ", href: "/faq" },
       { label: "Cara beli", href: "/#cara" },
       { label: "Panduan ukuran", href: "/products/timeless-stone-pria" },
     ],
