@@ -1,0 +1,8 @@
+User-Agent: *
+Allow: /
+Disallow: /admin
+Disallow: /checkout
+Disallow: /orders
+Disallow: /invoices
+
+Sitemap: https://inspiring-squirrel-35ddd2.netlify.app/sitemap.xml
