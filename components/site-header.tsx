@@ -39,6 +39,8 @@ export function SiteHeader() {
           <Link href="/member">Member</Link>
           <Link href="/orders">Cek pesanan</Link>
           <Link href="/preorder-data">Pre-order</Link>
+          <Link href="/about">Tentang</Link>
+          <Link href="/contact">Kontak</Link>
         </nav>
 
         <div className="y-header-actions">

@@ -101,6 +101,7 @@ const columns = [
     links: [
       { label: "Cek pesanan", href: "/orders" },
       { label: "Cek pre-order", href: "/preorder-data" },
+      { label: "Kontak", href: "/contact" },
       { label: "Cara beli", href: "/#cara" },
       { label: "Panduan ukuran", href: "/products/timeless-stone-pria" },
     ],
@@ -108,7 +109,8 @@ const columns = [
   {
     title: "Tentang RV",
     links: [
-      { label: "Tentang kami", href: "/#about" },
+      { label: "Tentang kami", href: "/about" },
+      { label: "Cara kerja", href: "/about#cerita" },
       { label: "Member", href: "/member" },
       { label: "Instagram", href: "https://www.instagram.com/runningvelocity/" },
       { label: "TikTok", href: "https://www.tiktok.com/@runningvelocity" },

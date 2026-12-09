@@ -115,8 +115,11 @@ export default function HomePage() {
               Kami bikin pilih jersey jadi simpel: dua artikel, empat produk, lengan
               pendek atau panjang, ukuran jelas, dan harga yang terus terang.
             </p>
-            <Link href="#shop" className="y-text-link">
-              Mulai dari koleksi <span aria-hidden="true">&rarr;</span>
+            <Link href="/about" className="y-text-link">
+              Tentang lengkap <span aria-hidden="true">&rarr;</span>
+            </Link>
+            <Link href="/contact" className="y-text-link">
+              Hubungi kami <span aria-hidden="true">&rarr;</span>
             </Link>
           </div>
         </div>
