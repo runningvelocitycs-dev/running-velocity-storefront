@@ -18,66 +18,16 @@ const paymentMethods = [
 
 type PaymentId = (typeof paymentMethods)[number]["id"];
 
-const shippingOrigin =
-  "Jl. Gn. Rahayu Regency, Pasirkaliki, Kec. Cimahi Utara, Kota Cimahi, Jawa Barat 40514, Indonesia";
-
-const couriers = [
-  { id: "jne", name: "JNE", etaReguler: "2–4 hari kerja", etaCepat: "1 hari" },
-  { id: "tiki", name: "TIKI", etaReguler: "3–5 hari kerja", etaCepat: "1–2 hari" },
-  { id: "sicapat", name: "SiCepat", etaReguler: "2–3 hari kerja", etaCepat: "1 hari" },
-] as const;
-
-type CourierId = (typeof couriers)[number]["id"];
-type ServiceId = "reguler" | "cepat";
-
-const serviceLabel: Record<ServiceId, string> = {
-  reguler: "Reguler",
-  cepat: "Cepat",
-};
-
-const INSURANCE_COST = 2500;
-
-const shippingZones = {
-  lokal: {
-    label: "Cimahi & Bandung",
-    prices: { jne: 9000, tiki: 10000, sicapat: 8000 },
-  },
-  jawa: {
-    label: "Pulau Jawa",
-    prices: { jne: 12000, tiki: 14000, sicapat: 11000 },
-  },
-  luar: {
-    label: "Luar Jawa",
-    prices: { jne: 20000, tiki: 22000, sicapat: 19000 },
-  },
-} as const;
-
-type ZoneId = keyof typeof shippingZones;
-
-function getShippingZone(
-  city: string,
-  address: string,
-  postalCode: string,
-): ZoneId {
-  const destination = `${city} ${address}`.toLowerCase().trim();
-  const postal = postalCode.trim();
-
-  if (/cimahi|bandung/.test(destination) || /^4[01]/.test(postal)) {
-    return "lokal";
-  }
-
-  if (
-    postal === "" ||
-    /jakarta|bogor|depok|tangerang|bekasi|semarang|yogyakarta|jogja|surabaya|malang/.test(
-      destination,
-    ) ||
-    /^1[0-9]|^[56][0-9]/.test(postal)
-  ) {
-    return "jawa";
-  }
-
-  return "luar";
-}
+import {
+  shippingOrigin,
+  couriers,
+  INSURANCE_COST,
+  serviceLabel,
+  shippingZones,
+  getShippingZone,
+  type CourierId,
+  type ServiceId,
+} from "@/lib/shipping";
 
 export function Checkout() {
   const { items, subtotal, clear } = useCart();

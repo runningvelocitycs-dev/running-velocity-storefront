@@ -83,6 +83,8 @@ export function AdminPanel() {
   >({});
   const [form, setForm] = useState(emptyForm);
   const [message, setMessage] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
 
   useEffect(() => {
     if (!supabase) {
@@ -168,6 +170,17 @@ export function AdminPanel() {
       password,
     });
     if (error) setAuthError(error.message);
+  }
+
+  async function handleChangePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordMessage("");
+    if (!supabase) return;
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setPasswordMessage(
+      error?.message ?? "Password admin berhasil diganti. Simpan password baru kamu.",
+    );
+    if (!error) setNewPassword("");
   }
 
   async function handleSeed() {
@@ -288,6 +301,24 @@ export function AdminPanel() {
         </button>
       </div>
 
+      <details className="admin-password">
+        <summary>Ganti password admin</summary>
+        <form onSubmit={handleChangePassword}>
+          <label>
+            Password baru (minimal 8 karakter)
+            <input
+              type="password"
+              minLength={8}
+              required
+              value={newPassword}
+              onChange={(event) => setNewPassword(event.target.value)}
+            />
+          </label>
+          <button type="submit">Simpan password baru</button>
+        </form>
+        {passwordMessage ? <p className="admin-note">{passwordMessage}</p> : null}
+      </details>
+
       <div className="admin-tabs">
         {(["stok", "produk", "pesanan", "preorder", "pembayaran", "member", "review"] as Tab[]).map(
           (item) => (
@@ -309,7 +340,9 @@ export function AdminPanel() {
                         ? "Pembayaran"
                         : item === "member"
                           ? "Member"
-                          : "Review"}
+                          : item === "review" && reviews.some((r) => r.status === "menunggu")
+                            ? `Review (${reviews.filter((r) => r.status === "menunggu").length})`
+                            : "Review"}
             </button>
           ),
         )}

@@ -22,8 +22,20 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const group = getGroupedProduct(slug);
   const product = getProduct(slug);
   const name = group?.name ?? product?.name;
+  const detail = group ?? product;
+  if (!name || !detail) {
+    return { title: "Produk tidak ditemukan - Running Velocity" };
+  }
+  const description = detail.description.split("\n\n")[0].slice(0, 155);
   return {
-    title: name ? `${name} - Running Velocity` : "Produk tidak ditemukan",
+    title: `${name} - Running Velocity`,
+    description,
+    openGraph: {
+      title: `${name} - Running Velocity`,
+      description,
+      images: detail.images.slice(0, 1),
+      type: "website",
+    },
   };
 }
 

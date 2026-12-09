@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { getMember, memberCode, type Member } from "@/lib/members";
-import { listReviews, submitReview, type Review } from "@/lib/reviews";
+import {
+  hasReviewed,
+  listReviews,
+  submitReview,
+  type Review,
+} from "@/lib/reviews";
 
 function Stars({ value }: { value: number }) {
   return (
@@ -28,6 +33,7 @@ export function ProductReviews({
 }) {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [member, setMember] = useState<Member | null>(null);
+  const [reviewed, setReviewed] = useState(false);
   const [rating, setRating] = useState(5);
   const [comment, setComment] = useState("");
   const [image, setImage] = useState<File | null>(null);
@@ -36,8 +42,11 @@ export function ProductReviews({
 
   useEffect(() => {
     listReviews(article).then(setReviews);
-    getMember().then(setMember);
-  }, [article]);
+    getMember().then((row) => {
+      setMember(row);
+      if (row) void hasReviewed(article, productName).then(setReviewed);
+    });
+  }, [article, productName]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -59,8 +68,9 @@ export function ProductReviews({
     setComment("");
     setImage(null);
     setRating(5);
+    setReviewed(true);
     setMessage(
-      "Review terkirim! Admin akan meninjaunya dulu sebelum tampil di web. Ongkir kamu sekarang gratis 100%.",
+      "Review terkirim! Admin akan meninjaunya dulu sebelum tampil. Ongkir gratis 100% aktif setelah review disetujui.",
     );
     setReviews(await listReviews(article));
   }
@@ -131,12 +141,19 @@ export function ProductReviews({
           <div className="rv-review-form-head">
             <h3>Tulis review kamu</h3>
             <p>
-              Member {memberCode(member.member_number)} &middot; review yang
-              dikirim member mendapat <strong>ongkir gratis 100%</strong>.
+              Member {memberCode(member.member_number)} &middot; review disetujui
+              admin mendapat <strong>ongkir gratis 100%</strong>.
             </p>
           </div>
 
-          <div className="rv-review-rating">
+          {reviewed ? (
+            <p className="rv-review-done">
+              Kamu sudah memberi review untuk produk ini. Terima kasih! Satu
+              member hanya bisa memberi satu review per produk.
+            </p>
+          ) : (
+            <>
+              <div className="rv-review-rating">
             <span>Rating</span>
             <div role="group" aria-label="Pilih rating bintang">
               {[1, 2, 3, 4, 5].map((star) => (
@@ -182,13 +199,15 @@ export function ProductReviews({
           <p className="rv-review-note">
             Review akan tampil di web setelah disetujui admin.
           </p>
+            </>
+          )}
           {message ? <p className="rv-review-message">{message}</p> : null}
         </form>
       ) : (
         <div className="rv-review-join">
           <p>
-            Hanya <strong>member</strong> yang bisa memberi review. Member yang
-            memberi review mendapat potongan <strong>100% ongkos kirim</strong>.
+            Hanya <strong>member</strong> yang bisa memberi review. Review yang
+            disetujui admin memberi potongan <strong>100% ongkos kirim</strong>.
           </p>
           <Link href="/member" className="rv-review-join-link">
             Masuk / jadi member &rarr;

@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
+import { supabase } from "@/lib/supabase";
 import {
   getMember,
   loginMember,
@@ -17,6 +18,7 @@ export function MemberPage() {
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
     getMember().then((data) => {
@@ -57,6 +59,17 @@ export function MemberPage() {
     );
   }
 
+  async function handleChangePassword(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setMessage("");
+    if (!supabase) return;
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    setMessage(
+      error?.message ?? "Password berhasil diganti. Gunakan password baru saat masuk.",
+    );
+    if (!error) setNewPassword("");
+  }
+
   if (loading) return <p className="member-note">Memuat data member…</p>;
 
   if (member) {
@@ -83,7 +96,24 @@ export function MemberPage() {
           <div className="member-benefit">
             <strong>Keuntungan member</strong>
             <p>Potongan 50% untuk ongkos kirim di setiap pesanan.</p>
+            <p>Review disetujui admin &rarr; ongkir gratis 100%.</p>
           </div>
+          <details className="admin-password">
+            <summary>Ganti password akun</summary>
+            <form onSubmit={handleChangePassword}>
+              <label>
+                Password baru (minimal 6 karakter)
+                <input
+                  type="password"
+                  minLength={6}
+                  required
+                  value={newPassword}
+                  onChange={(event) => setNewPassword(event.target.value)}
+                />
+              </label>
+              <button type="submit">Simpan password baru</button>
+            </form>
+          </details>
           <div className="member-actions">
             <Link href="/#shop" className="button button-primary">
               Belanja sekarang

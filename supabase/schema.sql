@@ -377,3 +377,10 @@ create policy "review_images_member_delete" on storage.objects for delete
     and auth.uid()::text = (storage.foldername(name))[1]
   );
 
+
+
+-- 12. Batas review member (lihat migrations/005_review_limit.sql)
+-- Satu member hanya bisa memberi satu review per produk.
+create unique index if not exists reviews_one_per_member_product
+  on public.reviews (user_id, article, product_name);
+

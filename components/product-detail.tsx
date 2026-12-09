@@ -12,6 +12,7 @@ import {
 } from "@/lib/products";
 import { useCart } from "./cart-provider";
 import { ProductReviews } from "./product-reviews";
+import { ShippingEstimator } from "./shipping-estimator";
 
 export function ProductDetail({
   product,
@@ -297,6 +298,7 @@ export function ProductDetail({
           <p className="detail-shipping">
             Dikirim dari Cimahi &middot; Ongkir mengikuti alamat tujuan.
           </p>
+          <ShippingEstimator />
 
           <div className="detail-description">
             <h2>Deskripsi</h2>

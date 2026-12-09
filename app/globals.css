@@ -5011,3 +5011,202 @@ img {
   }
 }
 
+
+/* Chat WhatsApp & estimator ongkir */
+.y-wa {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 14px;
+  border-radius: 999px;
+  background: #e7f5e9;
+  color: #17663a;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.y-wa:hover {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+.rv-wa-float {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: #25d366;
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(20, 20, 20, 0.24);
+  transition: transform 0.18s ease;
+}
+
+.rv-wa-float:hover {
+  transform: translateY(-3px);
+}
+
+.y-card-rating,
+.y-card-stock {
+  margin: 6px 0 0;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.y-card-rating span {
+  color: #d8a519;
+}
+
+.y-card-stock {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.rv-estimator {
+  margin-top: 18px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.rv-estimator-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rv-estimator-head strong {
+  font-size: 13px;
+}
+
+.rv-estimator-head span {
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.rv-estimator-fields {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.rv-estimator-fields label {
+  display: grid;
+  gap: 5px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.rv-estimator-fields input,
+.rv-estimator-fields select {
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--paper);
+  font-size: 12px;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--ink);
+}
+
+.rv-estimator-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.rv-estimator-result span {
+  display: block;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.rv-estimator-result strong {
+  font-size: 15px;
+}
+
+.rv-estimator-result small {
+  max-width: 180px;
+  font-size: 9.5px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-align: right;
+}
+
+.rv-review-done {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #fff;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--accent);
+}
+
+@media (max-width: 720px) {
+  .y-wa {
+    display: none;
+  }
+
+  .rv-estimator-result {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .rv-estimator-result small {
+    max-width: 100%;
+    text-align: left;
+  }
+}
+
+
+.admin-password {
+  margin: 14px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: #fff;
+}
+
+.admin-password summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.admin-password form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.admin-password label {
+  display: grid;
+  gap: 5px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.admin-password input {
+  min-width: 220px;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}

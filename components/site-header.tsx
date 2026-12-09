@@ -41,6 +41,14 @@ export function SiteHeader() {
         </nav>
 
         <div className="y-header-actions">
+          <a
+            className="y-wa"
+            href="https://wa.me/628996979955"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Chat WA
+          </a>
           <Link href="/orders" className="y-help">
             Bantuan
           </Link>
