@@ -247,10 +247,22 @@ const modelPhotoFiles = new Set([
   "/products/olive-army-pria-pendek-4.webp",
   "/products/olive-army-pria-panjang-3.webp",
   "/products/olive-army-pria-panjang-4.webp",
+  "/products/timeless-stone-pria-pendek-model.webp",
+  "/products/timeless-stone-pria-panjang-model.webp",
+  "/products/timeless-stone-pria-pendek-model-belakang.webp",
+  "/products/timeless-stone-pria-panjang-model-belakang.webp",
+  "/products/timeless-stone-wanita-model.webp",
+  "/products/timeless-stone-wanita-pendek-model.webp",
+  "/products/timeless-stone-wanita-pendek-model-belakang.webp",
+  "/products/timeless-stone-wanita-panjang-model-belakang.webp",
+  "/products/olive-army-wanita-panjang-model.webp",
+  "/products/olive-army-wanita-pendek-model.webp",
+  "/products/olive-army-wanita-pendek-model-belakang.webp",
+  "/products/olive-army-wanita-panjang-model-belakang.webp",
 ]);
 
 function isModelImage(src: string) {
-  return src.endsWith(".webp") || modelPhotoFiles.has(src);
+  return modelPhotoFiles.has(src);
 }
 
 /** Satu produk per artikel + gender, dengan lengan pendek & panjang sebagai varian. */
