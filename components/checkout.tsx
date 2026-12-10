@@ -8,7 +8,6 @@ import { supabase } from "@/lib/supabase";
 import { getMember, memberCode, type Member } from "@/lib/members";
 import { hasFreeShippingBenefit } from "@/lib/reviews";
 import { hasWidePreview } from "@/lib/products";
-import { regions } from "@/lib/regions";
 import { useCart } from "./cart-provider";
 import { QrisImage } from "./qris-image";
 
@@ -227,17 +226,11 @@ export function Checkout() {
                 <input
                   name="city"
                   type="text"
-                  list="rv-regions"
-                  placeholder="Cari: Bandung Kidul, Bandung"
+                  placeholder="Contoh: Cimahi Utara, Bandung"
                   value={city}
                   onChange={(event) => setCity(event.target.value)}
                   required
                 />
-                <datalist id="rv-regions">
-                  {regions.map((region) => (
-                    <option key={region} value={region} />
-                  ))}
-                </datalist>
               </label>
 
               <label className="rv-field">
