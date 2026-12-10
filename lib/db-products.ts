@@ -27,6 +27,7 @@ type ProductRow = {
 };
 
 export function rowToProduct(row: ProductRow): Product {
+  const toWebp = (src: string) => src.replace(/\.(png|jpe?g)$/i, ".webp");
   return {
     id: row.id,
     slug: row.slug,
@@ -38,7 +39,7 @@ export function rowToProduct(row: ProductRow): Product {
     color: row.color ?? "-",
     colorHex: row.color_hex ?? "#1a1a1a",
     price: row.price,
-    images: row.images?.length ? row.images : ["/products/detail-neutral.png"],
+    images: row.images?.length ? row.images.map(toWebp) : ["/products/detail-neutral.webp"],
     sizes: row.sizes?.length ? row.sizes : ["S", "M", "L", "XL"],
     description: row.description ?? "",
     stock: row.stock ?? {},

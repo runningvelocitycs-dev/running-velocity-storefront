@@ -10,6 +10,8 @@ import {
   fetchPreorders,
   fetchMembers,
   fetchPaymentConfirmations,
+  fetchPageViews,
+  type PageViewRow,
   deleteProduct,
   fetchReviews,
   updateReviewStatus,
@@ -32,7 +34,33 @@ import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 import { memberCode } from "@/lib/members";
 import { PREORDER_QUOTA } from "@/lib/preorders";
 
-type Tab = "stok" | "produk" | "pesanan" | "preorder" | "pembayaran" | "member" | "review";
+type Tab =
+  | "ringkasan"
+  | "stok"
+  | "produk"
+  | "pesanan"
+  | "preorder"
+  | "pembayaran"
+  | "member"
+  | "review"
+  | "analitik";
+
+function tabLabel(item: Tab, pendingReviews: number) {
+  const labels: Record<Tab, string> = {
+    ringkasan: "Ringkasan",
+    stok: "Stok",
+    produk: "Produk",
+    pesanan: "Pesanan",
+    preorder: "Pre-order",
+    pembayaran: "Pembayaran",
+    member: "Member",
+    review: "Review",
+    analitik: "Analitik",
+  };
+  return item === "review" && pendingReviews
+    ? `Review (${pendingReviews})`
+    : labels[item];
+}
 
 const adminEmails = [
   "runningvelocity.cs@gmail.com",
@@ -51,7 +79,7 @@ const emptyForm = {
   color: "Hitam",
   colorHex: "#1a1a1a",
   price: "169000",
-  images: "/products/detail-neutral.png",
+  images: "/products/detail-neutral.webp",
   sizes: "S, M, L, XL",
   stock: '{"S": 0, "M": 1, "L": 1}',
   sizeChart: "[]",
@@ -72,13 +100,14 @@ export function AdminPanel() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState("");
-  const [tab, setTab] = useState<Tab>("stok");
+  const [tab, setTab] = useState<Tab>("ringkasan");
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [preorders, setPreorders] = useState<PreorderRow[]>([]);
   const [payments, setPayments] = useState<PaymentConfirmationRow[]>([]);
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
+  const [pageViews, setPageViews] = useState<PageViewRow[]>([]);
   const [paymentCode, setPaymentCode] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("Dibayar");
   const [stockEdits, setStockEdits] = useState<
@@ -88,6 +117,30 @@ export function AdminPanel() {
   const [message, setMessage] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [passwordMessage, setPasswordMessage] = useState("");
+
+  const pendingReviewCount = reviews.filter((r) => r.status === "menunggu").length;
+  const paidPoAmount = preorders
+    .filter((row) => row.payment_status === "lunas")
+    .reduce((sum, row) => sum + row.price * row.qty, 0);
+  const poAwaitingProof = preorders.filter(
+    (row) => row.payment_status === "menunggu verifikasi",
+  ).length;
+  const lowStock = products.filter(
+    (product) =>
+      Object.values(product.stock).reduce(
+        (sum, value) => sum + (value ?? 0),
+        0,
+      ) <= 3,
+  );
+  const unpaidOrders = orders.filter(
+    (order) => order.status === "Menunggu pembayaran",
+  ).length;
+  const viewCounts = Object.entries(
+    pageViews.reduce<Record<string, number>>((counts, row) => {
+      counts[row.path] = (counts[row.path] ?? 0) + 1;
+      return counts;
+    }, {}),
+  ).sort((a, b) => b[1] - a[1]);
 
   useEffect(() => {
     if (!supabase) {
@@ -122,7 +175,7 @@ export function AdminPanel() {
   }, []);
 
   async function loadAll() {
-    const [productResult, orderResult, preorderResult, paymentResult, memberResult, reviewResult] =
+    const [productResult, orderResult, preorderResult, paymentResult, memberResult, reviewResult, viewResult] =
       await Promise.all([
         fetchProducts(),
         fetchOrders(),
@@ -130,6 +183,7 @@ export function AdminPanel() {
         fetchPaymentConfirmations(),
         fetchMembers(),
         fetchReviews(),
+        fetchPageViews(),
       ]);
     setProducts(productResult);
     setOrders(orderResult.data);
@@ -137,6 +191,7 @@ export function AdminPanel() {
     setPayments(paymentResult.data);
     setMembers(memberResult.data);
     setReviews(reviewResult.data);
+    setPageViews(viewResult.data);
     const edits: Record<string, Record<string, string>> = {};
     productResult.forEach((product) => {
       edits[product.id] = {};
@@ -151,6 +206,7 @@ export function AdminPanel() {
       paymentResult.error,
       memberResult.error,
       reviewResult.error,
+      viewResult.error,
     ].filter(Boolean);
     setMessage(errors.length ? errors.join(" | ") : "Data dimuat.");
   }
@@ -323,7 +379,7 @@ export function AdminPanel() {
       </details>
 
       <div className="admin-tabs">
-        {(["stok", "produk", "pesanan", "preorder", "pembayaran", "member", "review"] as Tab[]).map(
+        {(["ringkasan", "stok", "produk", "pesanan", "preorder", "pembayaran", "member", "review", "analitik"] as Tab[]).map(
           (item) => (
             <button
               key={item}
@@ -331,27 +387,80 @@ export function AdminPanel() {
               className={tab === item ? "active" : ""}
               onClick={() => setTab(item)}
             >
-              {item === "stok"
-                ? "Stok"
-                : item === "produk"
-                  ? "Produk"
-                  : item === "pesanan"
-                    ? "Pesanan"
-                    : item === "preorder"
-                      ? "Pre-order"
-                      : item === "pembayaran"
-                        ? "Pembayaran"
-                        : item === "member"
-                          ? "Member"
-                          : item === "review" && reviews.some((r) => r.status === "menunggu")
-                            ? `Review (${reviews.filter((r) => r.status === "menunggu").length})`
-                            : "Review"}
+              {tabLabel(
+                item,
+                reviews.filter((row) => row.status === "menunggu").length,
+              )}
             </button>
           ),
         )}
       </div>
 
       {message && <p className="admin-note">{message}</p>}
+
+      {tab === "ringkasan" && (
+        <section className="admin-section">
+          <div className="admin-summary">
+            <button type="button" onClick={() => setTab("preorder")}>
+              <strong>
+                {["Timeless Stone", "Olive Army"].map(
+                  (article) =>
+                    `${article.split(" ")[0]} ${preorders.filter((row) => row.article === article).length}/12`,
+                ).join(" · ")}
+              </strong>
+              <span>Pre-order per artikel</span>
+            </button>
+            <button type="button" onClick={() => setTab("preorder")}>
+              <strong>{formatIDR(paidPoAmount)}</strong>
+              <span>Pembayaran PO lunas</span>
+            </button>
+            <button type="button" onClick={() => setTab("preorder")}>
+              <strong>{poAwaitingProof}</strong>
+              <span>Bukti PO menunggu verifikasi</span>
+            </button>
+            <button type="button" onClick={() => setTab("review")}>
+              <strong>{pendingReviewCount}</strong>
+              <span>Review menunggu moderasi</span>
+            </button>
+            <button type="button" onClick={() => setTab("pembayaran")}>
+              <strong>{unpaidOrders}</strong>
+              <span>Pesanan belum dibayar</span>
+            </button>
+            <button type="button" onClick={() => setTab("stok")}>
+              <strong>{lowStock.length}</strong>
+              <span>Produk stok menipis</span>
+            </button>
+            <button type="button" onClick={() => setTab("member")}>
+              <strong>{members.length}</strong>
+              <span>Total member</span>
+            </button>
+            <button type="button" onClick={() => setTab("analitik")}>
+              <strong>{pageViews.length}</strong>
+              <span>Kunjungan tercatat</span>
+            </button>
+          </div>
+          {lowStock.length > 0 && (
+            <div className="admin-card">
+              <div>
+                <strong>Stok perlu diperhatikan</strong>
+                {lowStock.map((product) => (
+                  <p key={product.id}>
+                    {product.name} ·{" "}
+                    {Object.values(product.stock).reduce(
+                      (sum, value) => sum + (value ?? 0),
+                      0,
+                    )}{" "}
+                    pcs
+                  </p>
+                ))}
+              </div>
+              <button type="button" onClick={() => setTab("stok")}>
+                Kelola stok
+              </button>
+            </div>
+          )}
+        </section>
+      )}
 
       {tab === "stok" && (
         <section className="admin-section">
@@ -940,6 +1049,36 @@ export function AdminPanel() {
                     >
                       Hapus
                     </button>
+                  </div>
+                </div>
+              ))}
+            </>
+          )}
+        </section>
+      )}
+      {tab === "analitik" && (
+        <section className="admin-section">
+          <p className="admin-note">
+            Kunjungan dihitung sekali per halaman per sesi browser. Data
+            disimpan di Supabase, bukan cookie pihak ketiga.
+          </p>
+          {viewCounts.length === 0 ? (
+            <p className="admin-note">Belum ada kunjungan tercatat.</p>
+          ) : (
+            <>
+              <p className="admin-note">Total {pageViews.length} kunjungan.</p>
+              {viewCounts.slice(0, 12).map(([path, count]) => (
+                <div className="admin-card" key={path}>
+                  <div>
+                    <strong>{path}</strong>
+                    <p>{count} kunjungan</p>
+                  </div>
+                  <div className="admin-bar">
+                    <span
+                      style={{
+                        width: `${Math.round((count / viewCounts[0][1]) * 100)}%`,
+                      }}
+                    />
                   </div>
                 </div>
               ))}

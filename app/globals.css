@@ -5939,3 +5939,52 @@ img {
   }
 }
 
+
+/* Ringkasan & analitik admin */
+.admin-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.admin-summary button {
+  display: grid;
+  gap: 4px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+  text-align: left;
+}
+
+.admin-summary button:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.admin-summary strong {
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+.admin-summary span {
+  font-size: 10.5px;
+  color: var(--muted);
+}
+
+.admin-bar {
+  width: 160px;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  overflow: hidden;
+}
+
+.admin-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--lime);
+}
+

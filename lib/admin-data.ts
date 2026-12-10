@@ -186,6 +186,24 @@ export async function updateOrderPaymentStatus(code: string, status: string) {
   return error?.message ?? null;
 }
 
+export type PageViewRow = {
+  path: string;
+  created_at: string;
+};
+
+export async function fetchPageViews(): Promise<Result<PageViewRow>> {
+  if (!supabase) return { data: [], error: "Supabase belum terhubung" };
+  const { data, error } = await supabase
+    .from("page_views")
+    .select("path, created_at")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  return {
+    data: (data as PageViewRow[]) ?? [],
+    error: error?.message ?? null,
+  };
+}
+
 export async function deleteProduct(id: string) {
   if (!supabase) return "Supabase belum terhubung";
   const { error } = await supabase.from("products").delete().eq("id", id);

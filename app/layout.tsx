@@ -5,6 +5,7 @@ import { CartProvider } from "@/components/cart-provider";
 import { SiteHeader } from "@/components/site-header";
 import { CartDrawer } from "@/components/cart-drawer";
 import { SiteFooter } from "@/components/site-footer";
+import { AnalyticsTracker } from "@/components/analytics-tracker";
 
 const siteUrl =
   process.env.NEXT_PUBLIC_SITE_URL ?? "https://inspiring-squirrel-35ddd2.netlify.app";
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           <main>{children}</main>
           <SiteFooter />
           <CartDrawer />
+          <AnalyticsTracker />
           <a
             className="rv-wa-float"
             href="https://wa.me/628996979955"

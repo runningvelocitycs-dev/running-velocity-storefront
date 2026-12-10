@@ -461,3 +461,83 @@ create policy "po_proofs_member_upload" on storage.objects for insert
     and auth.uid()::text = (storage.foldername(name))[1]
   );
 
+
+
+-- 14. Analitik ringan (lihat migrations/007_analytics.sql)
+-- Analitik ringan: pencarian halaman tanpa layanan pihak ketiga.
+create table if not exists public.page_views (
+  id bigint generated always as identity primary key,
+  path text not null,
+  created_at timestamptz not null default now()
+);
+
+alter table public.page_views enable row level security;
+
+drop policy if exists "page_views_public_insert" on public.page_views;
+create policy "page_views_public_insert" on public.page_views for insert
+  to anon, authenticated with check (true);
+
+drop policy if exists "page_views_admin_read" on public.page_views;
+create policy "page_views_admin_read" on public.page_views for select
+  to authenticated using (public.is_admin());
+
+grant insert on public.page_views to anon, authenticated;
+grant select on public.page_views to authenticated;
+
+-- 15. Samakan galeri produk dengan foto WebP (lihat migrations/008_sync_images.sql)
+-- Samakan galeri produk di database dengan daftar foto terbaru (WebP).
+update public.products set images = '[
+  "/products/timeless-stone-pria-pendek-1.webp",
+  "/products/timeless-stone-pria-pendek-2.webp",
+  "/products/timeless-stone-pria-pendek-model.webp",
+  "/products/timeless-stone-pria-pendek-model-belakang.webp"
+]'::jsonb where slug = 'timeless-stone-pria-lengan-pendek';
+
+update public.products set images = '[
+  "/products/timeless-stone-pria-panjang-depan.webp",
+  "/products/timeless-stone-pria-panjang-belakang.webp",
+  "/products/timeless-stone-pria-panjang-model.webp",
+  "/products/timeless-stone-pria-panjang-model-belakang.webp"
+]'::jsonb where slug = 'timeless-stone-pria-lengan-panjang';
+
+update public.products set images = '[
+  "/products/timeless-stone-wanita-pendek-1.webp",
+  "/products/timeless-stone-wanita-pendek-2.webp",
+  "/products/timeless-stone-wanita-pendek-model.webp",
+  "/products/timeless-stone-wanita-pendek-model-belakang.webp"
+]'::jsonb where slug = 'timeless-stone-wanita-lengan-pendek';
+
+update public.products set images = '[
+  "/products/timeless-stone-wanita-panjang-depan.webp",
+  "/products/timeless-stone-wanita-panjang-belakang.webp",
+  "/products/timeless-stone-wanita-model.webp",
+  "/products/timeless-stone-wanita-panjang-model-belakang.webp"
+]'::jsonb where slug = 'timeless-stone-wanita-lengan-panjang';
+
+update public.products set images = '[
+  "/products/olive-army-pria-pendek-1.webp",
+  "/products/olive-army-pria-pendek-2.webp",
+  "/products/olive-army-pria-pendek-3.webp",
+  "/products/olive-army-pria-pendek-4.webp"
+]'::jsonb where slug = 'olive-army-pria-lengan-pendek';
+
+update public.products set images = '[
+  "/products/olive-army-pria-panjang-1.webp",
+  "/products/olive-army-pria-panjang-2.webp",
+  "/products/olive-army-pria-panjang-3.webp",
+  "/products/olive-army-pria-panjang-4.webp"
+]'::jsonb where slug = 'olive-army-pria-lengan-panjang';
+
+update public.products set images = '[
+  "/products/olive-army-wanita-pendek-1.webp",
+  "/products/olive-army-wanita-pendek-2.webp",
+  "/products/olive-army-wanita-pendek-model.webp",
+  "/products/olive-army-wanita-pendek-model-belakang.webp"
+]'::jsonb where slug = 'olive-army-wanita-lengan-pendek';
+
+update public.products set images = '[
+  "/products/olive-army-wanita-panjang-1.webp",
+  "/products/olive-army-wanita-panjang-2.webp",
+  "/products/olive-army-wanita-panjang-model.webp",
+  "/products/olive-army-wanita-panjang-model-belakang.webp"
+]'::jsonb where slug = 'olive-army-wanita-lengan-panjang';

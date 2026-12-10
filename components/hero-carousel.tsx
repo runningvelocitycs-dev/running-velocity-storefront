@@ -14,7 +14,7 @@ type HeroSlide = {
 };
 
 const timelessProduct: HeroSlide = {
-  image: "/products/timeless-stone-hero.jpg",
+  image: "/products/timeless-stone-hero.webp",
   alt: "Jersey Timeless Stone hitam lengan pendek",
   article: "Timeless Stone",
   variant: "Hitam · Lengan pendek",
@@ -22,7 +22,7 @@ const timelessProduct: HeroSlide = {
 };
 
 const timelessModelsWide: HeroSlide = {
-  image: "/products/timeless-stone-models-wide.jpg",
+  image: "/products/timeless-stone-models-wide.webp",
   alt: "Model pria dan wanita memakai jersey Timeless Stone hitam",
   article: "Timeless Stone",
   variant: "Hitam · Lengan pendek & panjang",
@@ -32,7 +32,7 @@ const timelessModelsWide: HeroSlide = {
 };
 
 const timelessModelOne: HeroSlide = {
-  image: "/products/timeless-stone-models-1.jpg",
+  image: "/products/timeless-stone-models-1.webp",
   alt: "Model pria dan wanita memakai jersey Timeless Stone hitam",
   article: "Timeless Stone",
   variant: "Hitam · Lengan pendek & panjang",
@@ -41,7 +41,7 @@ const timelessModelOne: HeroSlide = {
 };
 
 const timelessModelTwo: HeroSlide = {
-  image: "/products/timeless-stone-models-2.jpg",
+  image: "/products/timeless-stone-models-2.webp",
   alt: "Model pria dan wanita memakai jersey Timeless Stone hitam",
   article: "Timeless Stone",
   variant: "Hitam · Lengan pendek & panjang",
@@ -50,7 +50,7 @@ const timelessModelTwo: HeroSlide = {
 };
 
 const timelessModelsWide2: HeroSlide = {
-  image: "/products/timeless-stone-models-wide-2.jpg",
+  image: "/products/timeless-stone-models-wide-2.webp",
   alt: "Model pria dan wanita memakai jersey Timeless Stone hitam",
   article: "Timeless Stone",
   variant: "Hitam · Lengan pendek & panjang",
@@ -60,7 +60,7 @@ const timelessModelsWide2: HeroSlide = {
 };
 
 const timelessModelThree: HeroSlide = {
-  image: "/products/timeless-stone-models-3.jpg",
+  image: "/products/timeless-stone-models-3.webp",
   alt: "Model pria dan wanita memakai jersey Timeless Stone hitam",
   article: "Timeless Stone",
   variant: "Hitam · Lengan pendek & panjang",
@@ -69,7 +69,7 @@ const timelessModelThree: HeroSlide = {
 };
 
 const timelessModelFour: HeroSlide = {
-  image: "/products/timeless-stone-models-4.jpg",
+  image: "/products/timeless-stone-models-4.webp",
   alt: "Model pria dan wanita memakai jersey Timeless Stone hitam",
   article: "Timeless Stone",
   variant: "Hitam · Lengan pendek & panjang",
@@ -78,7 +78,7 @@ const timelessModelFour: HeroSlide = {
 };
 
 const oliveArmy: HeroSlide = {
-  image: "/products/olive-army-hero.jpg",
+  image: "/products/olive-army-hero.webp",
   alt: "Jersey Olive Army olive lengan pendek",
   article: "Olive Army",
   variant: "Olive · Lengan pendek",
@@ -86,7 +86,7 @@ const oliveArmy: HeroSlide = {
 };
 
 const oliveArmyModelsWide: HeroSlide = {
-  image: "/products/olive-army-models-wide.jpg",
+  image: "/products/olive-army-models-wide.webp",
   alt: "Model pria dan wanita memakai jersey Olive Army di studio",
   article: "Olive Army",
   variant: "Olive · Lengan pendek & panjang",
@@ -96,7 +96,7 @@ const oliveArmyModelsWide: HeroSlide = {
 };
 
 const oliveArmyModel: HeroSlide = {
-  image: "/products/olive-army-models-1.jpg",
+  image: "/products/olive-army-models-1.webp",
   alt: "Model pria dan wanita memakai jersey Olive Army di studio",
   article: "Olive Army",
   variant: "Olive · Lengan pendek & panjang",
@@ -105,7 +105,7 @@ const oliveArmyModel: HeroSlide = {
 };
 
 const oliveArmyModelsWide2: HeroSlide = {
-  image: "/products/olive-army-models-wide-2.jpg",
+  image: "/products/olive-army-models-wide-2.webp",
   alt: "Model pria dan wanita memakai jersey Olive Army di studio",
   article: "Olive Army",
   variant: "Olive · Lengan pendek & panjang",
@@ -115,7 +115,7 @@ const oliveArmyModelsWide2: HeroSlide = {
 };
 
 const oliveArmyModel2: HeroSlide = {
-  image: "/products/olive-army-models-2.jpg",
+  image: "/products/olive-army-models-2.webp",
   alt: "Model pria dan wanita memakai jersey Olive Army di studio",
   article: "Olive Army",
   variant: "Olive · Lengan pendek & panjang",
@@ -124,7 +124,7 @@ const oliveArmyModel2: HeroSlide = {
 };
 
 const oliveArmyModel3: HeroSlide = {
-  image: "/products/olive-army-models-3.jpg",
+  image: "/products/olive-army-models-3.webp",
   alt: "Model pria dan wanita memakai jersey Olive Army di studio",
   article: "Olive Army",
   variant: "Olive · Lengan pendek & panjang",
@@ -133,7 +133,7 @@ const oliveArmyModel3: HeroSlide = {
 };
 
 const oliveArmyModel4: HeroSlide = {
-  image: "/products/olive-army-models-4.jpg",
+  image: "/products/olive-army-models-4.webp",
   alt: "Model pria dan wanita memakai jersey Olive Army di studio",
   article: "Olive Army",
   variant: "Olive · Lengan pendek & panjang",

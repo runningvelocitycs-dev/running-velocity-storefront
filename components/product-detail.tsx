@@ -332,7 +332,7 @@ export function ProductDetail({
               <div className="size-chart-poster">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/products/size-chart-wanita.png"
+                  src="/products/size-chart-wanita.webp"
                   alt="Size chart jersey wanita Running Velocity"
                 />
               </div>
@@ -403,7 +403,7 @@ export function ProductDetail({
               <div className="size-guide-image">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
-                  src="/products/size-chart-wanita.png"
+                  src="/products/size-chart-wanita.webp"
                   alt="Size chart jersey wanita Running Velocity"
                 />
               </div>

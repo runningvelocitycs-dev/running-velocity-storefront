@@ -4,11 +4,11 @@ import { HeroCarousel } from "@/components/hero-carousel";
 import { products } from "@/lib/products";
 
 const blackProduct = products.find((product) => product.article === "Timeless Stone");
-const blackImage = blackProduct?.images[0] ?? "/products/timeless-stone.png";
+const blackImage = blackProduct?.images[0] ?? "/products/timeless-stone.webp";
 const blackImageFill = blackProduct?.sleeve === "Lengan Pendek" ? "rv-fill" : "";
 const oliveImage =
   products.find((product) => product.article === "Olive Army")?.images[0] ??
-  "/products/olive-army.png";
+  "/products/olive-army.webp";
 
 export default function HomePage() {
   return (

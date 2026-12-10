@@ -41,72 +41,72 @@ const articles: ArticleConfig[] = [
     article: "Timeless Stone",
     color: "Hitam",
     hex: "#1a1a1a",
-    image: "/products/timeless-stone.png",
+    image: "/products/timeless-stone.webp",
   },
   {
     article: "Olive Army",
     color: "Olive",
     hex: "#6c7150",
-    image: "/products/olive-army.png",
+    image: "/products/olive-army.webp",
   },
 ];
 
 const timelessShortImages: Record<Gender, string[]> = {
   Pria: [
-    "/products/timeless-stone-pria-pendek-1.png",
-    "/products/timeless-stone-pria-pendek-2.png",
-    "/products/timeless-stone-pria-pendek-model.jpg",
-    "/products/timeless-stone-pria-pendek-model-belakang.jpg",
+    "/products/timeless-stone-pria-pendek-1.webp",
+    "/products/timeless-stone-pria-pendek-2.webp",
+    "/products/timeless-stone-pria-pendek-model.webp",
+    "/products/timeless-stone-pria-pendek-model-belakang.webp",
   ],
   Wanita: [
-    "/products/timeless-stone-wanita-pendek-1.png",
-    "/products/timeless-stone-wanita-pendek-2.png",
-    "/products/timeless-stone-wanita-pendek-model.jpg",
-    "/products/timeless-stone-wanita-pendek-model-belakang.jpg",
+    "/products/timeless-stone-wanita-pendek-1.webp",
+    "/products/timeless-stone-wanita-pendek-2.webp",
+    "/products/timeless-stone-wanita-pendek-model.webp",
+    "/products/timeless-stone-wanita-pendek-model-belakang.webp",
   ],
 };
 
 const timelessLongImages: Record<string, { front: string; back: string; model?: string; modelBack?: string }> = {
   "Pria|Lengan Panjang": {
-    front: "/products/timeless-stone-pria-panjang-depan.png",
-    back: "/products/timeless-stone-pria-panjang-belakang.png",
-    model: "/products/timeless-stone-pria-panjang-model.jpg",
-    modelBack: "/products/timeless-stone-pria-panjang-model-belakang.jpg",
+    front: "/products/timeless-stone-pria-panjang-depan.webp",
+    back: "/products/timeless-stone-pria-panjang-belakang.webp",
+    model: "/products/timeless-stone-pria-panjang-model.webp",
+    modelBack: "/products/timeless-stone-pria-panjang-model-belakang.webp",
   },
   "Wanita|Lengan Panjang": {
-    front: "/products/timeless-stone-wanita-panjang-depan.png",
-    back: "/products/timeless-stone-wanita-panjang-belakang.png",
-    model: "/products/timeless-stone-wanita-model.jpg",
-    modelBack: "/products/timeless-stone-wanita-panjang-model-belakang.jpg",
+    front: "/products/timeless-stone-wanita-panjang-depan.webp",
+    back: "/products/timeless-stone-wanita-panjang-belakang.webp",
+    model: "/products/timeless-stone-wanita-model.webp",
+    modelBack: "/products/timeless-stone-wanita-panjang-model-belakang.webp",
   },
 };
 
 const oliveMenShortImages = [
-  "/products/olive-army-pria-pendek-1.png",
-  "/products/olive-army-pria-pendek-2.png",
-  "/products/olive-army-pria-pendek-3.png",
-  "/products/olive-army-pria-pendek-4.png",
+  "/products/olive-army-pria-pendek-1.webp",
+  "/products/olive-army-pria-pendek-2.webp",
+  "/products/olive-army-pria-pendek-3.webp",
+  "/products/olive-army-pria-pendek-4.webp",
 ];
 
 const oliveMenLongImages = [
-  "/products/olive-army-pria-panjang-1.png",
-  "/products/olive-army-pria-panjang-2.png",
-  "/products/olive-army-pria-panjang-3.png",
-  "/products/olive-army-pria-panjang-4.png",
+  "/products/olive-army-pria-panjang-1.webp",
+  "/products/olive-army-pria-panjang-2.webp",
+  "/products/olive-army-pria-panjang-3.webp",
+  "/products/olive-army-pria-panjang-4.webp",
 ];
 
 const oliveWomenShortImages = [
-  "/products/olive-army-wanita-pendek-1.png",
-  "/products/olive-army-wanita-pendek-2.png",
-  "/products/olive-army-wanita-pendek-model.jpg",
-  "/products/olive-army-wanita-pendek-model-belakang.jpg",
+  "/products/olive-army-wanita-pendek-1.webp",
+  "/products/olive-army-wanita-pendek-2.webp",
+  "/products/olive-army-wanita-pendek-model.webp",
+  "/products/olive-army-wanita-pendek-model-belakang.webp",
 ];
 
 const oliveWomenLongImages = [
-  "/products/olive-army-wanita-panjang-1.png",
-  "/products/olive-army-wanita-panjang-2.png",
-  "/products/olive-army-wanita-panjang-model.jpg",
-  "/products/olive-army-wanita-panjang-model-belakang.jpg",
+  "/products/olive-army-wanita-panjang-1.webp",
+  "/products/olive-army-wanita-panjang-2.webp",
+  "/products/olive-army-wanita-panjang-model.webp",
+  "/products/olive-army-wanita-panjang-model-belakang.webp",
 ];
 
 const menSizeChart: Product["sizeChart"] = [
@@ -210,7 +210,7 @@ function makeProduct(article: ArticleConfig, variant: VariantConfig): Product {
         ? variant.sleeve === "Lengan Pendek"
           ? oliveWomenShortImages
           : oliveWomenLongImages
-        : [article.image, "/products/detail-neutral.png"];
+        : [article.image, "/products/detail-neutral.webp"];
   const description = [
     `Jersey Running Velocity - ${article.article} ${article.color} untuk ${variant.gender.toLowerCase()} dengan model ${variant.sleeve.toLowerCase()}. ${articleIntro[article.article]}`,
     `Bahannya menggunakan kain ringan 110-120 gsm dari perpaduan 90% polyester dan 10% spandex. Sensasi dingin alami terasa di kulit, ventilasi menjaga sirkulasi udara tetap lancar, bau lebih tertahan, dan keringat cepat terserap. Nyaman dipakai berlari maupun saat santai setelahnya.`,
@@ -243,14 +243,14 @@ export const products: Product[] = articles.flatMap((article) =>
 
 /** Foto yang menampilkan model diposisikan di bawah, foto jersey saja di atas. */
 const modelPhotoFiles = new Set([
-  "/products/olive-army-pria-pendek-3.png",
-  "/products/olive-army-pria-pendek-4.png",
-  "/products/olive-army-pria-panjang-3.png",
-  "/products/olive-army-pria-panjang-4.png",
+  "/products/olive-army-pria-pendek-3.webp",
+  "/products/olive-army-pria-pendek-4.webp",
+  "/products/olive-army-pria-panjang-3.webp",
+  "/products/olive-army-pria-panjang-4.webp",
 ]);
 
 function isModelImage(src: string) {
-  return src.endsWith(".jpg") || modelPhotoFiles.has(src);
+  return src.endsWith(".webp") || modelPhotoFiles.has(src);
 }
 
 /** Satu produk per artikel + gender, dengan lengan pendek & panjang sebagai varian. */
@@ -282,22 +282,22 @@ export function groupProducts(items: Product[]): GroupedProduct[] {
     const productImages = galleryImages.filter((image) => !isModelImage(image));
     const modelImages = galleryImages.filter((image) => isModelImage(image));
     const modelOrder = [
-      "/products/olive-army-pria-pendek-3.png",
-      "/products/olive-army-pria-pendek-4.png",
-      "/products/olive-army-pria-panjang-3.png",
-      "/products/olive-army-pria-panjang-4.png",
-      "/products/timeless-stone-pria-pendek-model.jpg",
-      "/products/timeless-stone-pria-panjang-model.jpg",
-      "/products/timeless-stone-pria-pendek-model-belakang.jpg",
-      "/products/timeless-stone-pria-panjang-model-belakang.jpg",
-      "/products/timeless-stone-wanita-model.jpg",
-      "/products/timeless-stone-wanita-pendek-model.jpg",
-      "/products/timeless-stone-wanita-pendek-model-belakang.jpg",
-      "/products/timeless-stone-wanita-panjang-model-belakang.jpg",
-      "/products/olive-army-wanita-panjang-model.jpg",
-      "/products/olive-army-wanita-pendek-model.jpg",
-      "/products/olive-army-wanita-pendek-model-belakang.jpg",
-      "/products/olive-army-wanita-panjang-model-belakang.jpg",
+      "/products/olive-army-pria-pendek-3.webp",
+      "/products/olive-army-pria-pendek-4.webp",
+      "/products/olive-army-pria-panjang-3.webp",
+      "/products/olive-army-pria-panjang-4.webp",
+      "/products/timeless-stone-pria-pendek-model.webp",
+      "/products/timeless-stone-pria-panjang-model.webp",
+      "/products/timeless-stone-pria-pendek-model-belakang.webp",
+      "/products/timeless-stone-pria-panjang-model-belakang.webp",
+      "/products/timeless-stone-wanita-model.webp",
+      "/products/timeless-stone-wanita-pendek-model.webp",
+      "/products/timeless-stone-wanita-pendek-model-belakang.webp",
+      "/products/timeless-stone-wanita-panjang-model-belakang.webp",
+      "/products/olive-army-wanita-panjang-model.webp",
+      "/products/olive-army-wanita-pendek-model.webp",
+      "/products/olive-army-wanita-pendek-model-belakang.webp",
+      "/products/olive-army-wanita-panjang-model-belakang.webp",
     ];
     modelImages.sort(
       (a, b) =>
@@ -361,4 +361,4 @@ export function usesNaturalGallery(
   );
 }
 
-export const heroImage = "/products/timeless-stone-pria-pendek-1.png";
+export const heroImage = "/products/timeless-stone-pria-pendek-1.webp";
