@@ -188,6 +188,9 @@ export function HeroCarousel() {
   }, [slides.length]);
 
   const current = slides[active] ?? slides[0];
+  const goPrev = () =>
+    setActive((index) => (index - 1 + slides.length) % slides.length);
+  const goNext = () => setActive((index) => (index + 1) % slides.length);
 
   return (
     <section className="rv-hero" id="new">
@@ -232,9 +235,6 @@ export function HeroCarousel() {
           <span className="rv-hero-article-label">Koleksi pilihan</span>
           <strong>{current.article}</strong>
           <small>{current.variant}</small>
-          <p className="rv-hero-desc">
-            Dua artikel, empat produk. Pilih lengan, pilih ukuran, langsung lari.
-          </p>
           <div className="rv-hero-panel-actions">
             <Link href={current.href} className="rv-hero-shop">
               Shop <span aria-hidden="true">&rarr;</span>
@@ -243,6 +243,25 @@ export function HeroCarousel() {
               Gimana caranya?
             </Link>
           </div>
+        </div>
+
+        <div className="rv-hero-arrows" aria-label="Navigasi slide">
+          <button
+            type="button"
+            className="rv-hero-arrow prev"
+            onClick={goPrev}
+            aria-label="Slide sebelumnya"
+          >
+            &#8249;
+          </button>
+          <button
+            type="button"
+            className="rv-hero-arrow next"
+            onClick={goNext}
+            aria-label="Slide berikutnya"
+          >
+            &#8250;
+          </button>
         </div>
 
         <div className="rv-hero-dots" aria-label="Slide koleksi">
