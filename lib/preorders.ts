@@ -95,6 +95,23 @@ export function readPreorders(): Preorder[] {
   }
 }
 
+export async function hasPreordered(product: string, size: string) {
+  if (!supabase) return false;
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user;
+  if (!user) return false;
+  const { data, error } = await supabase
+    .from("preorders")
+    .select("id")
+    .eq("member_id", user.id)
+    .eq("product", product)
+    .eq("size", size)
+    .limit(1);
+  return !error && (data?.length ?? 0) > 0;
+}
+
 export async function savePreorder(
   input: Pick<
     Preorder,
@@ -109,8 +126,18 @@ export async function savePreorder(
     | "email"
     | "phone"
   >,
-): Promise<Preorder> {
+): Promise<{ entry: Preorder | null; error: string | null }> {
   const member = await getMember().catch(() => null);
+  if (!member) {
+    return { entry: null, error: "Masuk sebagai member dulu untuk pre-order." };
+  }
+  if (await hasPreordered(input.product, input.size)) {
+    return {
+      entry: null,
+      error: "Kamu sudah pre-order item ini. Ubah jumlah lewat ID pre-order kamu.",
+    };
+  }
+
   const entry: Preorder = {
     ...input,
     id: `PO-${Date.now()}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
@@ -135,12 +162,13 @@ export async function savePreorder(
       email: entry.email ?? null,
       phone: entry.phone ?? null,
     });
-    if (!error) return entry;
+    if (!error) return { entry, error: null };
+    return { entry: null, error: error.message };
   }
 
   const next = [...readPreorders(), entry];
   window.localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-  return entry;
+  return { entry, error: null };
 }
 
 /** Kirim bukti pembayaran PO setelah kuota terpenuhi. */

@@ -70,27 +70,29 @@ export function ProductDetail({
     setPreorderError("");
 
     if (needsPreorder) {
-      if (!preorder) return;
-      const contact = preorderContact.trim();
-      if (!contact) {
-        setPreorderError(
-          "Isi email atau nomor HP agar kami bisa mengabari saat kuota terpenuhi.",
-        );
+      if (!member) {
+        setPreorderError("Masuk sebagai member dulu untuk pre-order.");
         return;
       }
+      if (!preorder) return;
+      const contact = preorderContact.trim() || member.email || member.phone || "";
       const isEmail = contact.includes("@");
-      const entry = await savePreorder({
+      const { entry, error } = await savePreorder({
         product: active.name,
         article: active.article,
         size,
         qty,
         contact,
         price: active.price,
-        member_number: member?.member_number ?? null,
-        member_name: member?.full_name ?? null,
-        email: isEmail ? contact : member?.email ?? null,
-        phone: isEmail ? member?.phone ?? null : contact,
+        member_number: member.member_number,
+        member_name: member.full_name,
+        email: isEmail ? contact : member.email,
+        phone: isEmail ? member.phone : contact,
       });
+      if (error || !entry) {
+        setPreorderError(error ?? "Pre-order gagal disimpan.");
+        return;
+      }
       setPreorderSaved(entry.id);
       return;
     }
@@ -258,33 +260,42 @@ export function ProductDetail({
             <div className="preorder-box">
               <strong>Stok habis? Tetap bisa pesan</strong>
               <p>{PREORDER_RULE}</p>
-              {member && (
+              {member ? (
+                <>
+                  <p className="preorder-member-hint">
+                    Tercatat sebagai member {memberCode(member.member_number)}.
+                    Satu member hanya bisa pre-order sekali per item, dengan
+                    jumlah bisa lebih dari 1 pcs.
+                  </p>
+                  <label className="preorder-check">
+                    <input
+                      type="checkbox"
+                      checked={preorder}
+                      onChange={(event) => {
+                        setPreorder(event.target.checked);
+                        setPreorderError("");
+                        setPreorderSaved(null);
+                      }}
+                    />
+                    Pesan ukuran ini dengan pre-order
+                  </label>
+                  {preorder && (
+                    <label className="preorder-contact">
+                      <span>Email / HP untuk pemberitahuan (opsional)</span>
+                      <input
+                        type="text"
+                        value={preorderContact}
+                        onChange={(event) => setPreorderContact(event.target.value)}
+                        placeholder={member.email || "Contoh: 0899xxxxxxx"}
+                      />
+                    </label>
+                  )}
+                </>
+              ) : (
                 <p className="preorder-member-hint">
-                  Tercatat sebagai member {memberCode(member.member_number)}.
+                  Pre-order hanya untuk member.{" "}
+                  <Link href="/member">Masuk / daftar member &rarr;</Link>
                 </p>
-              )}
-              <label className="preorder-check">
-                <input
-                  type="checkbox"
-                  checked={preorder}
-                  onChange={(event) => {
-                    setPreorder(event.target.checked);
-                    setPreorderError("");
-                    setPreorderSaved(null);
-                  }}
-                />
-                Pesan ukuran ini dengan pre-order
-              </label>
-              {preorder && (
-                <label className="preorder-contact">
-                  <span>Email / nomor HP untuk pemberitahuan</span>
-                  <input
-                    type="text"
-                    value={preorderContact}
-                    onChange={(event) => setPreorderContact(event.target.value)}
-                    placeholder="Contoh: 0899xxxxxxx"
-                  />
-                </label>
               )}
               {preorderError && (
                 <p className="preorder-error">{preorderError}</p>
@@ -296,7 +307,7 @@ export function ProductDetail({
             type="button"
             className="button button-primary button-full detail-add"
             onClick={handleAdd}
-            disabled={needsPreorder && !preorder}
+            disabled={needsPreorder && (!preorder || !member)}
           >
             {needsPreorder
               ? preorder

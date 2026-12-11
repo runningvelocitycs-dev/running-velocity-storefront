@@ -44,11 +44,13 @@ export function Checkout() {
   const [submitted, setSubmitted] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [member, setMember] = useState<Member | null>(null);
+  const [memberLoading, setMemberLoading] = useState(true);
   const [freeShipping, setFreeShipping] = useState(false);
 
   useEffect(() => {
     getMember().then((row) => {
       setMember(row);
+      setMemberLoading(false);
       if (row) void hasFreeShippingBenefit().then(setFreeShipping);
     });
   }, []);
@@ -138,6 +140,31 @@ export function Checkout() {
       setVoucherApplied(false);
       setVoucherNote("Kode belum dikenali. Coba RV10.");
     }
+  }
+
+  if (memberLoading) {
+    return <div className="container simple-page"><p className="admin-note">Memuat akun…</p></div>;
+  }
+
+  if (!member) {
+    return (
+      <div className="container simple-page">
+        <div className="page-head">
+          <p className="eyebrow">Checkout</p>
+          <h1>Masuk dulu untuk melanjutkan.</h1>
+          <p>
+            Setiap pembelian Running Velocity memakai akun member. Buat akun
+            atau masuk untuk menyimpan data penerima, memotong ongkir 50%, dan
+            melihat status pesanan kamu.
+          </p>
+        </div>
+        <div className="rv-review-join">
+          <Link href="/member" className="button button-primary">
+            Masuk / daftar member &rarr;
+          </Link>
+        </div>
+      </div>
+    );
   }
 
   return (
