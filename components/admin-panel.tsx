@@ -208,7 +208,7 @@ export function AdminPanel() {
       reviewResult.error,
       viewResult.error,
     ].filter(Boolean);
-    setMessage(errors.length ? errors.join(" | ") : "Data dimuat.");
+    if (errors.length) setMessage(errors.join(" | "));
   }
 
   useEffect(() => {
@@ -859,15 +859,24 @@ export function AdminPanel() {
           <div className="admin-card">
             <div>
               <strong>Update status pembayaran</strong>
-              <p>Cocokkan status dengan ID pesanan pembeli.</p>
+              <p>
+                Pilih ID pesanan lalu tentukan statusnya. Setelah status
+                pembayaran menjadi “Dibayar”, invoice pembeli muncul.
+              </p>
             </div>
             <div className="admin-status">
-              <input
-                type="text"
-                placeholder="ID pesanan, mis. TPIBWV123456"
+              <select
                 value={paymentCode}
                 onChange={(event) => setPaymentCode(event.target.value)}
-              />
+              >
+                <option value="">Pilih pesanan…</option>
+                {orders.map((order) => (
+                  <option key={order.id} value={order.code}>
+                    {order.code} · {order.customer_name || "-"} ·{" "}
+                    {formatIDR(order.total)}
+                  </option>
+                ))}
+              </select>
               <select
                 value={paymentStatus}
                 onChange={(event) => setPaymentStatus(event.target.value)}
@@ -897,6 +906,11 @@ export function AdminPanel() {
             </div>
           </div>
 
+          <p className="admin-note">
+            Alur: pembeli mengirim bukti → admin menekan Setujui → status
+            konfirmasi jadi “Terverifikasi admin” dan status pembayaran pesanan
+            jadi “Dibayar” → invoice otomatis muncul untuk pembeli.
+          </p>
           {payments.length === 0 ? (
             <p className="admin-note">Belum ada konfirmasi pembayaran masuk.</p>
           ) : (
@@ -913,6 +927,7 @@ export function AdminPanel() {
                 </div>
                 <button
                   type="button"
+                  disabled={payment.status === "Terverifikasi admin"}
                   onClick={() =>
                     void (async () => {
                       const error = await updatePaymentConfirmation(
