@@ -2,34 +2,49 @@
 
 ## Alur deploy saat ini
 
-- Push ke `main` → GitHub Actions `Build static export` berjalan.
+- Push ke `main` → GitHub Actions `Build static export`.
 - Build `npm run build` menghasilkan folder `out/`.
-- Hasil dipublish ke branch `gh-pages` **dan** di-deploy ke Netlify (production).
-- Kredensial yang dipakai Actions: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SITE_URL`, `NETLIFY_AUTH_TOKEN`, `NETLIFY_SITE_ID`.
+- Hasil dipublish ke branch **`gh-pages`** (GitHub Pages).
+- Domain **`runningvelocity.com`** diarahkan ke GitHub Pages lewat DNS di Hostinger.
 
-## Pasang domain sendiri
+Tidak ada deploy Netlify lagi, jadi tidak ada kuota credit Netlify yang menghalangi.
 
-1. Beli domain (mis. `runningvelocity.id`) dan siapkan akses DNS-nya.
-2. Di Netlify: **Site configuration → Domain management → Add custom domain**.
-3. Ikuti instruksi Netlify untuk menambah record DNS (A/CNAME) di penyedia domain.
-4. Centang **HTTPS** / biarkan Netlify membuat sertifikat Let's Encrypt.
-5. Tunggu status domain menjadi **Primary domain**.
-6. Update URL kanonik di GitHub Secrets:
+## GitHub Pages
+
+- Source: **Deploy from a branch** → `gh-pages` / `(root)`.
+- Custom domain: `runningvelocity.com`.
+- File `public/CNAME` ikut ter-copy ke `out/` saat build, sehingga GitHub Pages menyimpan konfigurasi domain di branch `gh-pages`.
+
+## DNS di Hostinger (Niagahoster)
+
+Arahkan ke GitHub Pages:
+
+| Type | Name | Value |
+|---|---|---|
+| A | @ | 185.199.108.153 |
+| A | @ | 185.199.109.153 |
+| A | @ | 185.199.110.153 |
+| A | @ | 185.199.111.153 |
+| CNAME | www | runningvelocitycs-dev.github.io |
+
+Hapus A record lama ke Netlify (`75.2.60.5`) dan CNAME `www` ke `inspiring-squirrel-35ddd2.netlify.app`.
+
+## Pasang domain baru
+
+1. Beli domain dan ubah DNS seperti tabel di atas.
+2. Update `NEXT_PUBLIC_SITE_URL` di GitHub Secrets:
 
 ```bash
 gh secret set NEXT_PUBLIC_SITE_URL --body https://domain-kamu.id \
   --repo runningvelocitycs-dev/running-velocity-storefront
 ```
 
-7. Push commit apa pun ke `main` (atau jalankan ulang workflow) supaya build ulang dengan domain baru.
-8. Cek hasil:
-   - `https://domain-kamu.id/sitemap.xml` → URL harus pakai domain baru.
-   - `https://domain-kamu.id/robots.txt` → baris `Sitemap:` harus pakai domain baru.
-   - Lihat source halaman produk, `og:image` dan metadata harus sudah memakai domain baru.
+3. Pastikan `public/CNAME` berisi domain baru.
+4. Push ke `main` supaya build ulang dan metadata/sitemap memakai domain baru.
+5. Cek `https://domain-kamu.id/sitemap.xml` dan `/robots.txt`.
 
 ## Catatan
 
-- `NEXT_PUBLIC_*` ditanam saat **build**, jadi ubah secret lalu build ulang — tidak cukup hanya mengubah env di Netlify setelah build.
-- Kalau domain belum aktif, nilai default `NEXT_PUBLIC_SITE_URL` di kode adalah URL Netlify saat ini.
-- Branch `gh-pages` bisa dipakai sebagai cadangan hosting statis (GitHub Pages).
-- Backup database sebelum upgrade besar: lihat `supabase/BACKUP.md`.
+- `NEXT_PUBLIC_*` ditanam saat **build**, jadi ubah secret lalu build ulang.
+- Backup database sebelum migrasi besar: lihat `supabase/BACKUP.md`.
+- Branch `gh-pages` adalah cadangan hosting statis jika GitHub Pages bermasalah.
