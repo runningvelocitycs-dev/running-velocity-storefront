@@ -24,6 +24,7 @@ import {
   updatePreorderStatus,
   updatePreorderPayment,
   markPreorderNotified,
+  deletePreorder,
   updateProductStock,
   upsertProduct,
   type MemberRow,
@@ -44,6 +45,22 @@ type Tab =
   | "member"
   | "review"
   | "analitik";
+
+const poStatusLabel: Record<string, string> = {
+  "Menunggu kuota produksi": "Menunggu kuota",
+  "Siap bayar penuh": "Wajib bayar penuh",
+  Lunas: "Lunas",
+  "Sedang proses pembuatan": "Sedang proses pembuatan",
+  Selesai: "Selesai",
+  Dibatalkan: "Dibatalkan",
+};
+
+const poPaymentLabel: Record<string, string> = {
+  "belum bayar": "Belum bayar",
+  "menunggu verifikasi": "Menunggu verifikasi",
+  lunas: "Lunas",
+  ditolak: "Ditolak",
+};
 
 function tabLabel(item: Tab, pendingReviews: number) {
   const labels: Record<Tab, string> = {
@@ -719,7 +736,7 @@ export function AdminPanel() {
                     </div>
                     {full && rows.some((row) => !row.notified) && (
                       <div className="admin-notify">
-                        <strong>Notifikasi siap dikirim (klik per pembeli)</strong>
+                        <strong>Pengingat pembayaran — klik WA / Email per pembeli</strong>
                         {rows.map((row) => {
                           const text = message(
                             row.code,
@@ -777,8 +794,9 @@ export function AdminPanel() {
                       {formatIDR(order.price * order.qty)}
                     </p>
                     <p>
-                      {order.contact} · status: {order.status} · bayar:{" "}
-                      {order.payment_status}
+                      {order.contact} · status:{" "}
+                      {poStatusLabel[order.status] ?? order.status} · bayar:{" "}
+                      {poPaymentLabel[order.payment_status] ?? order.payment_status}
                     </p>
                     {order.payment_proof && (
                       <a
@@ -794,9 +812,10 @@ export function AdminPanel() {
                     <select defaultValue={order.status} id={`preorder-${order.id}`}>
                       <option>Menunggu kuota produksi</option>
                       <option>Siap bayar penuh</option>
-                      <option>Kuota terpenuhi</option>
-                      <option>Diproduksi</option>
+                      <option>Lunas</option>
+                      <option>Sedang proses pembuatan</option>
                       <option>Selesai</option>
+                      <option>Dibatalkan</option>
                     </select>
                     <button
                       type="button"
@@ -824,7 +843,15 @@ export function AdminPanel() {
                             order.id,
                             "lunas",
                           );
-                          setMessage(error ?? "Pembayaran PO ditandai lunas.");
+                          if (!error) {
+                            await updatePreorderStatus(
+                              order.id,
+                              "Sedang proses pembuatan",
+                            );
+                          }
+                          setMessage(
+                            error ?? "PO lunas & sedang proses pembuatan.",
+                          );
                           await loadAll();
                         })()
                       }
@@ -845,6 +872,24 @@ export function AdminPanel() {
                       }
                     >
                       Tolak bukti
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (
+                          !window.confirm(
+                            `Hapus pre-order ${order.code}? Data ini akan hilang dari daftar publik.`,
+                          )
+                        )
+                          return;
+                        void (async () => {
+                          const error = await deletePreorder(order.id);
+                          setMessage(error ?? `Pre-order ${order.code} dihapus.`);
+                          await loadAll();
+                        })();
+                      }}
+                    >
+                      Hapus PO
                     </button>
                   </div>
                 </div>

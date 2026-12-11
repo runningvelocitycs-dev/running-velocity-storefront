@@ -103,7 +103,15 @@ export function PreorderDetail({ code }: { code: string }) {
           <strong>{order.qty} pcs</strong>
         </div>
 
-        {order.status === "Siap bayar penuh" ? (
+        {order.status === "Sedang proses pembuatan" ? (
+          <div className="order-how po-payment">
+            <strong>Pembayaran lunas — sedang proses pembuatan</strong>
+            <p>
+              Terima kasih! Pre-order kamu sudah lunas dan sedang kami proses.
+              Status akan berubah ketika barang siap dikirim.
+            </p>
+          </div>
+        ) : order.status === "Siap bayar penuh" ? (
           <div className="order-how po-payment">
             <strong>Kuota penuh — wajib bayar penuh</strong>
             <p>

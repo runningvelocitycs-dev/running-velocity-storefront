@@ -124,6 +124,12 @@ export async function markPreorderNotified(article: string) {
   return error?.message ?? null;
 }
 
+export async function deletePreorder(id: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase.from("preorders").delete().eq("id", id);
+  return error?.message ?? null;
+}
+
 export async function updateProductStock(
   id: string,
   stock: Record<string, number>,

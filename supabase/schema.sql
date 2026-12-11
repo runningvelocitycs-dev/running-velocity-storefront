@@ -550,3 +550,13 @@ create unique index if not exists preorders_one_per_member_item
   on public.preorders (member_id, product, size)
   where member_id is not null;
 
+
+
+-- 17. Hapus pre-order oleh admin (lihat migrations/010_preorder_delete.sql)
+-- Admin bisa menghapus pre-order sehingga langsung hilang dari daftar publik.
+drop policy if exists "preorders_admin_delete" on public.preorders;
+create policy "preorders_admin_delete" on public.preorders for delete
+  to authenticated using (public.is_admin());
+
+grant delete on public.preorders to authenticated;
+

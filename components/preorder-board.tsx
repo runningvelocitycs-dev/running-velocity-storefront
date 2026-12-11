@@ -102,9 +102,11 @@ export function PreorderBoard() {
                     >
                       {order.payment_status === "lunas"
                         ? "Lunas"
-                        : order.status === "Siap bayar penuh"
-                          ? "Wajib bayar penuh"
-                          : "Menunggu kuota"}
+                        : order.status === "Sedang proses pembuatan"
+                          ? "Sedang proses pembuatan"
+                          : order.status === "Siap bayar penuh"
+                            ? "Wajib bayar penuh"
+                            : "Menunggu kuota"}
                     </span>
                   </td>
                   <td>
