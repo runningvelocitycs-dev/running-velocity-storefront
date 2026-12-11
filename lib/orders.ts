@@ -32,6 +32,15 @@ export type PublicOrder = {
   created_at: string;
 };
 
+export const PAYMENT_WINDOW_MS = 15 * 60 * 1000;
+
+/** Tandai pesanan belum bayar yang sudah lewat 15 menit sebagai kedaluwarsa. */
+export async function expireUnpaidOrders(): Promise<number> {
+  if (!supabase) return 0;
+  const { error } = await supabase.rpc("expire_unpaid_orders");
+  return error ? 0 : 1;
+}
+
 export async function fetchOrderByCode(code: string): Promise<PublicOrder | null> {
   if (!supabase) return null;
   const { data, error } = await supabase

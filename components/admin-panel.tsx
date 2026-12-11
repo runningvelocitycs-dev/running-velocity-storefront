@@ -20,6 +20,7 @@ import {
   updateOrderStatus,
   updatePaymentConfirmation,
   updateOrderPaymentStatus,
+  deleteOrder,
   type PaymentConfirmationRow,
   updatePreorderStatus,
   updatePreorderPayment,
@@ -34,6 +35,7 @@ import {
 import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 import { memberCode } from "@/lib/members";
 import { PREORDER_QUOTA } from "@/lib/preorders";
+import { expireUnpaidOrders } from "@/lib/orders";
 
 type Tab =
   | "ringkasan"
@@ -192,6 +194,7 @@ export function AdminPanel() {
   }, []);
 
   async function loadAll() {
+    await expireUnpaidOrders();
     const [productResult, orderResult, preorderResult, paymentResult, memberResult, reviewResult, viewResult] =
       await Promise.all([
         fetchProducts(),
@@ -652,54 +655,149 @@ export function AdminPanel() {
 
       {tab === "pesanan" && (
         <section className="admin-section">
+          <p className="admin-note">
+            Pesanan yang belum dibayar otomatis berstatus Kedaluwarsa setelah
+            15 menit. Status dan pembayaran bisa dikoreksi manual di tabel.
+          </p>
           {orders.length === 0 ? (
             <p className="admin-note">Belum ada pesanan.</p>
           ) : (
-            orders.map((order) => (
-              <div className="admin-card" key={order.id}>
-                <div>
-                  <strong>{order.code}</strong>
-                  <p>
-                    {order.customer_name || "-"} · {order.phone || "-"}
-                    {order.member_number
-                      ? ` · ${memberCode(order.member_number)}`
-                      : ""}{" "}
-                    · Total {formatIDR(order.total)}
-                  </p>
-                </div>
-                <div className="admin-status">
-                  <select
-                    defaultValue={order.status}
-                    id={`order-${order.id}`}
-                  >
-                    <option>Menunggu pembayaran</option>
-                    <option>Dibayar</option>
-                    <option>Dikemas</option>
-                    <option>Dikirim</option>
-                    <option>Selesai</option>
-                    <option>Dibatalkan</option>
-                  </select>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      void (async () => {
-                        const select = document.getElementById(
-                          `order-${order.id}`,
-                        ) as HTMLSelectElement;
-                        const error = await updateOrderStatus(
-                          order.id,
-                          select.value,
-                        );
-                        setMessage(error ?? "Status pesanan diperbarui.");
-                        await loadAll();
-                      })()
-                    }
-                  >
-                    Simpan
-                  </button>
-                </div>
-              </div>
-            ))
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Tanggal</th>
+                    <th>Pembeli</th>
+                    <th>Kontak</th>
+                    <th>Member</th>
+                    <th>Item</th>
+                    <th>Total</th>
+                    <th>Ongkir / Diskon</th>
+                    <th>Pembayaran</th>
+                    <th>Status</th>
+                    <th>Aksi</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {orders.map((order) => {
+                    const orderItems = (order.items ?? []) as Array<{
+                      name: string;
+                      size: string;
+                      qty: number;
+                    }>;
+                    return (
+                      <tr key={order.id}>
+                        <td><strong>{order.code}</strong></td>
+                        <td>{new Date(order.created_at).toLocaleString("id-ID")}</td>
+                        <td>
+                          {order.customer_name || "-"}
+                          <br />
+                          <small>{order.customer_email || "-"}</small>
+                        </td>
+                        <td>{order.phone || "-"}</td>
+                        <td>
+                          {order.member_number
+                            ? memberCode(order.member_number)
+                            : "-"}
+                        </td>
+                        <td>
+                          {orderItems
+                            .map((item) => `${item.name} (${item.size} ×${item.qty})`)
+                            .join(", ") || "-"}
+                        </td>
+                        <td>{formatIDR(order.total)}</td>
+                        <td>
+                          {formatIDR(order.shipping)}
+                          <br />
+                          <small>
+                            diskon {formatIDR(order.shipping_discount ?? 0)}
+                          </small>
+                        </td>
+                        <td>
+                          <select
+                            defaultValue={order.payment_status}
+                            id={`order-pay-${order.id}`}
+                          >
+                            <option>Belum dibayar</option>
+                            <option>Menunggu verifikasi admin</option>
+                            <option>Dibayar</option>
+                            <option>Ditolak</option>
+                            <option>Kedaluwarsa</option>
+                          </select>
+                        </td>
+                        <td>
+                          <select
+                            defaultValue={order.status}
+                            id={`order-status-${order.id}`}
+                          >
+                            <option>Menunggu pembayaran</option>
+                            <option>Dibayar</option>
+                            <option>Dikemas</option>
+                            <option>Dikirim</option>
+                            <option>Selesai</option>
+                            <option>Dibatalkan</option>
+                            <option>Kedaluwarsa</option>
+                          </select>
+                        </td>
+                        <td>
+                          <div className="admin-row-actions">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                void (async () => {
+                                  const status = (
+                                    document.getElementById(
+                                      `order-status-${order.id}`,
+                                    ) as HTMLSelectElement
+                                  ).value;
+                                  const payment = (
+                                    document.getElementById(
+                                      `order-pay-${order.id}`,
+                                    ) as HTMLSelectElement
+                                  ).value;
+                                  await updateOrderStatus(order.id, status);
+                                  const error = await updateOrderPaymentStatus(
+                                    order.code,
+                                    payment,
+                                  );
+                                  setMessage(
+                                    error ?? `Pesanan ${order.code} diperbarui.`,
+                                  );
+                                  await loadAll();
+                                })()
+                              }
+                            >
+                              Simpan
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (
+                                  !window.confirm(
+                                    `Hapus pesanan ${order.code}? Data akan hilang dari admin.`,
+                                  )
+                                )
+                                  return;
+                                void (async () => {
+                                  const error = await deleteOrder(order.id);
+                                  setMessage(
+                                    error ?? `Pesanan ${order.code} dihapus.`,
+                                  );
+                                  await loadAll();
+                                })();
+                              }}
+                            >
+                              Hapus
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
           )}
         </section>
       )}

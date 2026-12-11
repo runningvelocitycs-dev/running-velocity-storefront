@@ -16,6 +16,7 @@ export type OrderRow = {
   total: number;
   payment_method: string;
   status: string;
+  payment_status: string;
   created_at: string;
 };
 
@@ -190,6 +191,13 @@ export async function updateOrderPaymentStatus(code: string, status: string) {
     .from("orders")
     .update({ payment_status: status })
     .eq("code", code);
+  return error?.message ?? null;
+}
+
+export async function deleteOrder(id: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  if (!id) return "ID pesanan tidak valid";
+  const { error } = await supabase.from("orders").delete().eq("id", id);
   return error?.message ?? null;
 }
 

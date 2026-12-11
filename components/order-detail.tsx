@@ -4,7 +4,9 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { formatIDR } from "@/lib/format";
 import {
+  expireUnpaidOrders,
   fetchOrderByCode,
+  PAYMENT_WINDOW_MS,
   submitPaymentConfirmation,
   type PublicOrder,
 } from "@/lib/orders";
@@ -23,16 +25,23 @@ export function OrderDetail({ code }: { code: string }) {
   const [sending, setSending] = useState(false);
 
   useEffect(() => {
-    fetchOrderByCode(code).then((data) => {
+    let active = true;
+    void (async () => {
+      await expireUnpaidOrders();
+      const data = await fetchOrderByCode(code);
+      if (!active) return;
       setOrder(data);
       setLoading(false);
       if (data) setPaymentCode(data.code);
-    });
+    })();
+    return () => {
+      active = false;
+    };
   }, [code]);
 
   useEffect(() => {
     if (!order) return;
-    const deadline = new Date(order.created_at).getTime() + 15 * 60 * 1000;
+    const deadline = new Date(order.created_at).getTime() + PAYMENT_WINDOW_MS;
     const tick = () => setRemaining(Math.max(0, deadline - Date.now()));
     tick();
     const timer = window.setInterval(tick, 1000);
@@ -95,7 +104,11 @@ export function OrderDetail({ code }: { code: string }) {
 
         <div className="order-meta">
           <span>Status</span>
-          <strong>{order.payment_status}</strong>
+          <strong>
+            {expired || order.status === "Kedaluwarsa"
+              ? "Kedaluwarsa"
+              : order.payment_status}
+          </strong>
           <span>Tanggal Pemesanan</span>
           <strong>
             {new Date(order.created_at).toLocaleDateString("id-ID", {
@@ -120,30 +133,43 @@ export function OrderDetail({ code }: { code: string }) {
           </strong>
         </div>
 
-        <div className="order-qr">
-          <QrisImage />
-          <p>
-            Scan dengan aplikasi pembayaran apa pun. QR berlaku hingga{" "}
-            {new Date(order.created_at).toLocaleTimeString("id-ID", {
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
-            .
-          </p>
-          <p>
-            Bank Blu · No. rekening <strong>009327280009</strong>
-          </p>
-        </div>
+        {expired || order.status === "Kedaluwarsa" ? (
+          <div className="order-how">
+            <strong>Waktu pembayaran habis</strong>
+            <p>
+              Pesanan ini otomatis berstatus kedaluwarsa karena tidak dibayar
+              dalam 15 menit. Silakan buat pesanan baru jika masih ingin
+              membeli.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="order-qr">
+              <QrisImage />
+              <p>
+                Scan dengan aplikasi pembayaran apa pun. QR berlaku hingga{" "}
+                {new Date(order.created_at).toLocaleTimeString("id-ID", {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+                .
+              </p>
+              <p>
+                Bank Blu · No. rekening <strong>009327280009</strong>
+              </p>
+            </div>
 
-        <div className="order-how">
-          <strong>Bagaimana cara membayar</strong>
-          <ol>
-            <li>Pilih aplikasi pembayaran, seperti Go-Pay, OVO, BCA Mobile, dll.</li>
-            <li>Pilih bayar dengan QR.</li>
-            <li>Pindai kode QR di atas.</li>
-            <li>Konfirmasi pembayaran dan masukkan ID pesanan kamu.</li>
-          </ol>
-        </div>
+            <div className="order-how">
+              <strong>Bagaimana cara membayar</strong>
+              <ol>
+                <li>Pilih aplikasi pembayaran, seperti Go-Pay, OVO, BCA Mobile, dll.</li>
+                <li>Pilih bayar dengan QR.</li>
+                <li>Pindai kode QR di atas.</li>
+                <li>Konfirmasi pembayaran dan masukkan ID pesanan kamu.</li>
+              </ol>
+            </div>
+          </>
+        )}
       </section>
 
       <section className="order-summary-card">
@@ -203,8 +229,9 @@ export function OrderDetail({ code }: { code: string }) {
         </p>
       </section>
 
-      <section className="order-confirm-card">
-        <h3>Konfirmasi pembayaran</h3>
+      {!(expired || order.status === "Kedaluwarsa") && (
+        <section className="order-confirm-card">
+          <h3>Konfirmasi pembayaran</h3>
         <p className="order-confirm-note">
           Masukkan ID pesanan agar pembayaran bisa dicocokkan dengan transaksi kamu.
         </p>
@@ -242,7 +269,8 @@ export function OrderDetail({ code }: { code: string }) {
           </button>
           {message && <p className="order-confirm-message">{message}</p>}
         </form>
-      </section>
+        </section>
+      )}
 
       <div className="order-detail-actions">
         {order.payment_status === "Dibayar" && (
