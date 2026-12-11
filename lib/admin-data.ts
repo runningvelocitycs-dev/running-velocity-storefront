@@ -126,6 +126,7 @@ export async function markPreorderNotified(article: string) {
 
 export async function deletePreorder(id: string) {
   if (!supabase) return "Supabase belum terhubung";
+  if (!id) return "ID pre-order tidak valid";
   const { error } = await supabase.from("preorders").delete().eq("id", id);
   return error?.message ?? null;
 }
