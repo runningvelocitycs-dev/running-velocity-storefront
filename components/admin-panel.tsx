@@ -237,7 +237,7 @@ export function AdminPanel() {
     setMessage(error?.message ?? `Pengingat email terkirim ke ${to}.`);
   }
 
-  async function sendInvoiceEmail(order: OrderRow) {
+  async function sendInvoiceEmail(order: OrderRow, openMailClient = false) {
     const to =
       members.find((member) => member.member_number === order.member_number)
         ?.email || order.customer_email;
@@ -245,31 +245,50 @@ export function AdminPanel() {
       setMessage("Email penerima tidak ditemukan pada data member/pesanan.");
       return;
     }
-    if (!supabase) {
-      setMessage("Supabase belum terhubung");
-      return;
-    }
     const origin =
       typeof window !== "undefined" ? window.location.origin : "";
     const link = `${origin}/invoices/detail?code=${encodeURIComponent(order.code)}`;
+    const subject = `Invoice ${order.code} — Running Velocity`;
     const body =
       `Halo ${order.customer_name || "Pelari"},` +
       `\n\nPembayaran pesanan ${order.code} sudah dikonfirmasi. ` +
       `Berikut invoice kamu:\n${link}\n\n` +
       `Total: ${formatIDR(order.total)}\n` +
       `Terima kasih sudah berbelanja di Running Velocity.`;
+    const mailto = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+
+    if (!supabase) {
+      if (openMailClient) {
+        window.location.href = mailto;
+        setMessage(`Email client dibuka untuk mengirim invoice ke ${to}.`);
+      } else {
+        setMessage("Supabase belum terhubung");
+      }
+      return;
+    }
     const { error } = await supabase.functions.invoke("send-notification", {
       body: {
         channel: "email",
         to,
         name: order.customer_name || "",
-        subject: `Invoice ${order.code} — Running Velocity`,
+        subject,
         message: body,
       },
     });
-    setMessage(
-      error?.message ?? `Invoice ${order.code} dikirim ke ${to}.`,
-    );
+    if (error) {
+      if (openMailClient) {
+        window.location.href = mailto;
+        setMessage(
+          `Kirim otomatis gagal (${error.message}). Email client dibuka — silakan kirim invoice ke ${to}.`,
+        );
+      } else {
+        setMessage(
+          `Invoice ${order.code} belum terkirim otomatis: ${error.message}. Buka tab Pesanan lalu klik “Kirim invoice”.`,
+        );
+      }
+      return;
+    }
+    setMessage(`Invoice ${order.code} dikirim ke ${to}.`);
   }
 
   async function loadAll() {
@@ -912,7 +931,9 @@ export function AdminPanel() {
                               order.payment_status === "Lunas") && (
                               <button
                                 type="button"
-                                onClick={() => void sendInvoiceEmail(order)}
+                                onClick={() =>
+                                  void sendInvoiceEmail(order, true)
+                                }
                               >
                                 Kirim invoice
                               </button>

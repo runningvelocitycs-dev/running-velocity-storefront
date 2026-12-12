@@ -56,7 +56,7 @@ Deploy function:
 supabase functions deploy send-notification
 ```
 
-Tanpa `RESEND_API_KEY`, tombol **Kirim Email** dan invoice otomatis akan menampilkan pesan error. Link `mailto` tetap tersedia sebagai fallback. Saat akun Resend sudah verifikasi domain, isi `NOTIFICATION_FROM_EMAIL` dengan alamat seperti `Running Velocity <no-reply@runningvelocity.com>`.
+Tanpa `RESEND_API_KEY`, kirim otomatis belum jalan, tapi tombol **Kirim invoice** di tab Pesanan tetap bisa dipakai: admin akan dimintai persetujuan membuka email client dengan alamat member, subjek, isi, dan link invoice sudah terisi tinggal kirim. Pengingat pre-order juga punya link `mailto`. Saat akun Resend sudah verifikasi domain, isi `NOTIFICATION_FROM_EMAIL` dengan alamat seperti `Running Velocity <no-reply@runningvelocity.com>` agar pengiriman berjalan otomatis tanpa membuka email client.
 
 ## Catatan
 
