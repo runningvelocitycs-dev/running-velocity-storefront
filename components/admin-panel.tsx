@@ -915,7 +915,9 @@ export function AdminPanel() {
                             >
                               Simpan
                             </button>
-                            {order.payment_status === "Dibayar" && (
+                            {(order.payment_status === "Dibayar" ||
+                              order.status === "Dibayar" ||
+                              order.payment_status === "Lunas") && (
                               <button
                                 type="button"
                                 onClick={() => void sendInvoiceEmail(order)}
