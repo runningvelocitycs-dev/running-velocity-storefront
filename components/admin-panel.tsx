@@ -245,6 +245,41 @@ export function AdminPanel() {
     );
   }
 
+  async function sendInvoiceEmail(order: OrderRow) {
+    const to =
+      members.find((member) => member.member_number === order.member_number)
+        ?.email || order.customer_email;
+    if (!to) {
+      setMessage("Email penerima tidak ditemukan pada data member/pesanan.");
+      return;
+    }
+    if (!supabase) {
+      setMessage("Supabase belum terhubung");
+      return;
+    }
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+    const link = `${origin}/invoices/detail?code=${encodeURIComponent(order.code)}`;
+    const body =
+      `Halo ${order.customer_name || "Pelari"},` +
+      `\n\nPembayaran pesanan ${order.code} sudah dikonfirmasi. ` +
+      `Berikut invoice kamu:\n${link}\n\n` +
+      `Total: ${formatIDR(order.total)}\n` +
+      `Terima kasih sudah berbelanja di Running Velocity.`;
+    const { error } = await supabase.functions.invoke("send-notification", {
+      body: {
+        channel: "email",
+        to,
+        name: order.customer_name || "",
+        subject: `Invoice ${order.code} — Running Velocity`,
+        message: body,
+      },
+    });
+    setMessage(
+      error?.message ?? `Invoice ${order.code} dikirim ke ${to}.`,
+    );
+  }
+
   async function loadAll() {
     await expireUnpaidOrders();
     const [productResult, orderResult, preorderResult, paymentResult, memberResult, reviewResult, viewResult] =
@@ -880,6 +915,14 @@ export function AdminPanel() {
                             >
                               Simpan
                             </button>
+                            {order.payment_status === "Dibayar" && (
+                              <button
+                                type="button"
+                                onClick={() => void sendInvoiceEmail(order)}
+                              >
+                                Kirim invoice
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => {
@@ -1252,8 +1295,19 @@ export function AdminPanel() {
                           payment.order_code,
                           "Dibayar",
                         );
+                        const paidOrder = orders.find(
+                          (item) => item.code === payment.order_code,
+                        );
+                        if (paidOrder) {
+                          await updateOrderStatus(paidOrder.id, "Dibayar");
+                          await sendInvoiceEmail(paidOrder);
+                        }
                       }
-                      setMessage(error ?? "Pembayaran diverifikasi.");
+                      setMessage(
+                        error
+                          ? `Gagal: ${error}`
+                          : "Pembayaran diverifikasi. Status pesanan jadi Dibayar dan invoice dikirim ke email member.",
+                      );
                       await loadAll();
                     })()
                   }

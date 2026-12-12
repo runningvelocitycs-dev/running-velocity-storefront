@@ -13,7 +13,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const { channel, to, name, message, subject } = await req.json();
+    const { channel, to, name, message, subject, html } = await req.json();
     if (!channel || !to || !message) {
       throw new Error("channel, to, dan message wajib diisi");
     }
@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
           from,
           to: [to],
           subject: subject ?? "Pemberitahuan Running Velocity",
-          text: message,
+          ...(html ? { html } : { text: message }),
         }),
       });
       if (!res.ok) throw new Error(`Resend ${res.status}: ${await res.text()}`);
