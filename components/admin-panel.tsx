@@ -220,29 +220,21 @@ export function AdminPanel() {
     return statusOk && dateOk;
   });
 
-  async function sendAutoNotification(
-    channel: "wa" | "email",
-    to: string,
-    name: string,
-    text: string,
-  ) {
+  async function sendAutoNotification(to: string, name: string, text: string) {
     if (!supabase) {
       setMessage("Supabase belum terhubung");
       return;
     }
     const { error } = await supabase.functions.invoke("send-notification", {
       body: {
-        channel,
+        channel: "email",
         to,
         name,
         message: text,
         subject: "Pre-order penuh — wajib bayar",
       },
     });
-    setMessage(
-      error?.message ??
-        `Pengingat ${channel === "wa" ? "WhatsApp" : "email"} terkirim ke ${to}.`,
-    );
+    setMessage(error?.message ?? `Pengingat email terkirim ke ${to}.`);
   }
 
   async function sendInvoiceEmail(order: OrderRow) {
@@ -1015,7 +1007,7 @@ export function AdminPanel() {
                     </div>
                     {full && rows.some((row) => !row.notified) && (
                       <div className="admin-notify">
-                        <strong>Pengingat pembayaran — klik WA / Email per pembeli</strong>
+                        <strong>Pengingat pembayaran — kirim via email</strong>
                         {rows.map((row) => {
                           const text = message(
                             row.code,
@@ -1023,9 +1015,6 @@ export function AdminPanel() {
                             row.size,
                             row.price * row.qty,
                           );
-                          const wa = row.phone
-                            ? `https://wa.me/${row.phone.replace(/^0/, "62").replace(/[^0-9]/g, "")}?text=${encodeURIComponent(text)}`
-                            : null;
                           const mail = row.email
                             ? `mailto:${row.email}?subject=${encodeURIComponent("Pre-order penuh — wajib bayar")}&body=${encodeURIComponent(text)}`
                             : null;
@@ -1036,31 +1025,12 @@ export function AdminPanel() {
                                   ? memberCode(row.member_number)
                                   : row.contact}
                               </span>
-                              {wa && <a href={wa} target="_blank" rel="noopener noreferrer">WA</a>}
                               {mail && <a href={mail}>Email</a>}
-                              {row.phone && (
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    void sendAutoNotification(
-                                      "wa",
-                                      row.phone!,
-                                      row.member_number
-                                        ? memberCode(row.member_number)
-                                        : row.contact,
-                                      text,
-                                    )
-                                  }
-                                >
-                                  Kirim WA
-                                </button>
-                              )}
                               {row.email && (
                                 <button
                                   type="button"
                                   onClick={() =>
                                     void sendAutoNotification(
-                                      "email",
                                       row.email!,
                                       row.member_number
                                         ? memberCode(row.member_number)

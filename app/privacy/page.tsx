@@ -47,9 +47,9 @@ export default function PrivacyPage() {
         <section>
           <h2>4. Pengiriman notifikasi</h2>
           <p>
-           Kami dapat mengirim pengingat pembayaran pre-order lewat email dan
-            WhatsApp ke kontak yang kamu daftarkan. Pesan dikirim setelah kuota
-            produksi tercapai atau ketika admin perlu mengonfirmasi pesanan.
+            Kami mengirim pengingat pembayaran pre-order dan invoice lewat email
+            ke alamat yang kamu daftarkan. Pesan dikirim setelah kuota produksi
+            tercapai atau ketika admin mengonfirmasi pesanan.
           </p>
         </section>
         <section>
