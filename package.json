@@ -5,7 +5,10 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start"
+    "start": "next start",
+    "supabase:login": "supabase login",
+    "supabase:link": "supabase link --project-ref qqcrvvlngmixpgldpolm",
+    "email:deploy": "supabase functions deploy send-notification"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
@@ -17,6 +20,7 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "supabase": "^3.6.0",
     "typescript": "^5.7.0"
   }
 }
