@@ -127,6 +127,8 @@ export function AdminPanel() {
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [pageViews, setPageViews] = useState<PageViewRow[]>([]);
+  const [orderStatusFilter, setOrderStatusFilter] = useState("Semua");
+  const [orderDateFilter, setOrderDateFilter] = useState("Semua");
   const [paymentCode, setPaymentCode] = useState("");
   const [paymentStatus, setPaymentStatus] = useState("Dibayar");
   const [stockEdits, setStockEdits] = useState<
@@ -192,6 +194,56 @@ export function AdminPanel() {
     });
     return () => subscription.unsubscribe();
   }, []);
+
+  function downloadCsv(filename: string, header: string[], rows: string[][]) {
+    const csv = [header, ...rows]
+      .map((row) => row.map((cell) => `"${cell.replace(/"/g, '""')}"`).join(","))
+      .join("\n");
+    const blob = new Blob(["\uFEFF", csv], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const filteredOrders = orders.filter((order) => {
+    const statusOk =
+      orderStatusFilter === "Semua" || order.status === orderStatusFilter;
+    const days = Number(orderDateFilter) || 0;
+    const dateOk =
+      !days ||
+      Date.now() - new Date(order.created_at).getTime() <= days * 86400000;
+    return statusOk && dateOk;
+  });
+
+  async function sendAutoNotification(
+    channel: "wa" | "email",
+    to: string,
+    name: string,
+    text: string,
+  ) {
+    if (!supabase) {
+      setMessage("Supabase belum terhubung");
+      return;
+    }
+    const { error } = await supabase.functions.invoke("send-notification", {
+      body: {
+        channel,
+        to,
+        name,
+        message: text,
+        subject: "Pre-order penuh — wajib bayar",
+      },
+    });
+    setMessage(
+      error?.message ??
+        `Pengingat ${channel === "wa" ? "WhatsApp" : "email"} terkirim ke ${to}.`,
+    );
+  }
 
   async function loadAll() {
     await expireUnpaidOrders();
@@ -659,8 +711,66 @@ export function AdminPanel() {
             Pesanan yang belum dibayar otomatis berstatus Kedaluwarsa setelah
             15 menit. Status dan pembayaran bisa dikoreksi manual di tabel.
           </p>
-          {orders.length === 0 ? (
-            <p className="admin-note">Belum ada pesanan.</p>
+          <div className="admin-filters">
+            <label>
+              Status
+              <select
+                value={orderStatusFilter}
+                onChange={(event) => setOrderStatusFilter(event.target.value)}
+              >
+                <option>Semua</option>
+                <option>Menunggu pembayaran</option>
+                <option>Dibayar</option>
+                <option>Dikemas</option>
+                <option>Dikirim</option>
+                <option>Selesai</option>
+                <option>Dibatalkan</option>
+                <option>Kedaluwarsa</option>
+              </select>
+            </label>
+            <label>
+              Tanggal
+              <select
+                value={orderDateFilter}
+                onChange={(event) => setOrderDateFilter(event.target.value)}
+              >
+                <option value="Semua">Semua waktu</option>
+                <option value="7">7 hari terakhir</option>
+                <option value="30">30 hari terakhir</option>
+                <option value="90">90 hari terakhir</option>
+              </select>
+            </label>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  "pesanan-running-velocity.csv",
+                  ["ID", "Tanggal", "Nama", "Email", "HP", "Member", "Item", "Subtotal", "Ongkir", "Diskon", "Total", "Status", "Pembayaran"],
+                  filteredOrders.map((order) => [
+                    order.code,
+                    new Date(order.created_at).toLocaleString("id-ID"),
+                    order.customer_name || "",
+                    order.customer_email || "",
+                    order.phone || "",
+                    order.member_number ? memberCode(order.member_number) : "",
+                    ((order.items ?? []) as Array<{ name: string; size: string; qty: number }>)
+                      .map((item) => `${item.name} ${item.size} x${item.qty}`)
+                      .join("; "),
+                    String(order.subtotal),
+                    String(order.shipping),
+                    String(order.discount),
+                    String(order.total),
+                    order.status,
+                    order.payment_status,
+                  ]),
+                )
+              }
+            >
+              Unduh CSV
+            </button>
+          </div>
+          {filteredOrders.length === 0 ? (
+            <p className="admin-note">Tidak ada pesanan yang cocok.</p>
           ) : (
             <div className="admin-table-wrap">
               <table className="admin-table">
@@ -680,7 +790,7 @@ export function AdminPanel() {
                   </tr>
                 </thead>
                 <tbody>
-                  {orders.map((order) => {
+                  {filteredOrders.map((order) => {
                     const orderItems = (order.items ?? []) as Array<{
                       name: string;
                       size: string;
@@ -812,6 +922,32 @@ export function AdminPanel() {
                 Kuota dihitung per entri pembeli: {PREORDER_QUOTA} pembeli per
                 artikel. Sebelum penuh belum ada pembayaran.
               </p>
+              <div className="admin-filters">
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadCsv(
+                      "preorder-running-velocity.csv",
+                      ["ID", "Member", "Artikel", "Produk", "Ukuran", "Qty", "Email", "HP", "Status", "Pembayaran", "Dibuat"],
+                      preorders.map((order) => [
+                        order.code,
+                        order.member_number ? memberCode(order.member_number) : "",
+                        order.article || "",
+                        order.product,
+                        order.size,
+                        String(order.qty),
+                        order.email || "",
+                        order.phone || "",
+                        order.status,
+                        order.payment_status,
+                        new Date(order.created_at).toLocaleString("id-ID"),
+                      ]),
+                    )
+                  }
+                >
+                  Unduh CSV
+                </button>
+              </div>
 
               {["Timeless Stone", "Olive Army"].map((article) => {
                 const rows = preorders.filter((row) => row.article === article);
@@ -857,6 +993,40 @@ export function AdminPanel() {
                               </span>
                               {wa && <a href={wa} target="_blank" rel="noopener noreferrer">WA</a>}
                               {mail && <a href={mail}>Email</a>}
+                              {row.phone && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void sendAutoNotification(
+                                      "wa",
+                                      row.phone!,
+                                      row.member_number
+                                        ? memberCode(row.member_number)
+                                        : row.contact,
+                                      text,
+                                    )
+                                  }
+                                >
+                                  Kirim WA
+                                </button>
+                              )}
+                              {row.email && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void sendAutoNotification(
+                                      "email",
+                                      row.email!,
+                                      row.member_number
+                                        ? memberCode(row.member_number)
+                                        : row.contact,
+                                      text,
+                                    )
+                                  }
+                                >
+                                  Kirim Email
+                                </button>
+                              )}
                             </div>
                           );
                         })}

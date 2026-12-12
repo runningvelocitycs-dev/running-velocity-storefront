@@ -112,6 +112,8 @@ const columns = [
     links: [
       { label: "Tentang kami", href: "/about" },
       { label: "Cara kerja", href: "/about#cerita" },
+      { label: "Kebijakan privasi", href: "/privacy" },
+      { label: "Syarat & ketentuan", href: "/terms" },
       { label: "Member", href: "/member" },
       { label: "Instagram", href: "https://www.instagram.com/runningvelocity/" },
       { label: "TikTok", href: "https://www.tiktok.com/@runningvelocity" },

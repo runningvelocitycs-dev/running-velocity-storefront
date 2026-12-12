@@ -40,11 +40,42 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ProductPage({ params }: Props) {
   const { slug } = await params;
+  const group = getGroupedProduct(slug);
+  const product = getProduct(slug);
+  const detail = group ?? product;
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ?? "https://runningvelocity.com";
+  const schema = detail
+    ? {
+        "@context": "https://schema.org",
+        "@type": "Product",
+        name: detail.name,
+        description: detail.description.split("\n\n")[0],
+        image: detail.images.slice(0, 3).map((src) => `${siteUrl}${src}`),
+        brand: { "@type": "Brand", name: "Running Velocity" },
+        offers: {
+          "@type": "Offer",
+          price: detail.price,
+          priceCurrency: "IDR",
+          availability: "https://schema.org/InStock",
+          url: `${siteUrl}/products/${slug}`,
+        },
+      }
+    : null;
+
   return (
-    <ProductPageLoader
-      slug={slug}
-      fallbackGroup={getGroupedProduct(slug) ?? null}
-      fallbackProduct={getProduct(slug) ?? null}
-    />
+    <>
+      {schema && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(schema) }}
+        />
+      )}
+      <ProductPageLoader
+        slug={slug}
+        fallbackGroup={group ?? null}
+        fallbackProduct={product ?? null}
+      />
+    </>
   );
 }

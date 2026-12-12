@@ -43,6 +43,23 @@ gh secret set NEXT_PUBLIC_SITE_URL --body https://domain-kamu.id \
 4. Push ke `main` supaya build ulang dan metadata/sitemap memakai domain baru.
 5. Cek `https://domain-kamu.id/sitemap.xml` dan `/robots.txt`.
 
+## Notifikasi otomatis (opsional)
+
+Edge Function `supabase/functions/send-notification` mengirim email via Resend dan WA via WhatsApp Cloud API. Tambahkan Secrets di Supabase → Edge Functions → Secrets:
+
+- `RESEND_API_KEY`
+- `NOTIFICATION_FROM_EMAIL` (opsional, default `onboarding@resend.dev`)
+- `WA_BUSINESS_TOKEN`
+- `WA_PHONE_NUMBER_ID`
+
+Deploy function:
+
+```bash
+supabase functions deploy send-notification
+```
+
+Tanpa secrets, tombol **Kirim WA/Email** di admin akan menampilkan pesan error. Link `wa.me` dan `mailto` tetap tersedia sebagai fallback.
+
 ## Catatan
 
 - `NEXT_PUBLIC_*` ditanam saat **build**, jadi ubah secret lalu build ulang.
