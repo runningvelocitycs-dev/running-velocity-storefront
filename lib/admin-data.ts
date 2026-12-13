@@ -17,6 +17,7 @@ export type OrderRow = {
   payment_method: string;
   status: string;
   payment_status: string;
+  tracking_code: string | null;
   created_at: string;
 };
 
@@ -77,11 +78,18 @@ export async function fetchOrders(): Promise<Result<OrderRow>> {
   };
 }
 
-export async function updateOrderStatus(id: string, status: string) {
+export async function updateOrderStatus(
+  id: string,
+  status: string,
+  tracking?: string,
+) {
   if (!supabase) return "Supabase belum terhubung";
   const { error } = await supabase
     .from("orders")
-    .update({ status })
+    .update({
+      status,
+      ...(tracking ? { tracking_code: tracking } : {}),
+    })
     .eq("id", id);
   return error?.message ?? null;
 }
@@ -158,6 +166,7 @@ export type PaymentConfirmationRow = {
   payer_name: string | null;
   amount: number;
   note: string | null;
+  proof_url: string | null;
   status: string;
   created_at: string;
 };

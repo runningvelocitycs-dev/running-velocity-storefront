@@ -8,6 +8,7 @@ import {
   fetchOrderByCode,
   PAYMENT_WINDOW_MS,
   submitPaymentConfirmation,
+  uploadPaymentProof,
   type PublicOrder,
 } from "@/lib/orders";
 import { memberCode } from "@/lib/members";
@@ -21,6 +22,7 @@ export function OrderDetail({ code }: { code: string }) {
   const [paymentCode, setPaymentCode] = useState(code);
   const [payerName, setPayerName] = useState("");
   const [note, setNote] = useState("");
+  const [proof, setProof] = useState<File | null>(null);
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
 
@@ -60,12 +62,24 @@ export function OrderDetail({ code }: { code: string }) {
     event.preventDefault();
     setSending(true);
     setMessage("");
+    let proofUrl: string | null = null;
+    if (proof) {
+      const uploaded = await uploadPaymentProof(proof);
+      if (uploaded.error) {
+        setSending(false);
+        setMessage(`Gagal mengunggah bukti: ${uploaded.error}`);
+        return;
+      }
+      proofUrl = uploaded.url;
+    }
     const error = await submitPaymentConfirmation({
       order_code: paymentCode.trim(),
       payer_name: payerName.trim(),
       amount: order?.total ?? 0,
       note: note.trim(),
+      proof_url: proofUrl,
     });
+    if (!error) setProof(null);
     setSending(false);
     setMessage(
       error
@@ -109,6 +123,12 @@ export function OrderDetail({ code }: { code: string }) {
               ? "Kedaluwarsa"
               : order.payment_status}
           </strong>
+          {order.tracking_code && (
+            <>
+              <span>No. Resi</span>
+              <strong>{order.tracking_code}</strong>
+            </>
+          )}
           <span>Tanggal Pemesanan</span>
           <strong>
             {new Date(order.created_at).toLocaleDateString("id-ID", {
@@ -262,6 +282,14 @@ export function OrderDetail({ code }: { code: string }) {
               value={note}
               onChange={(event) => setNote(event.target.value)}
               placeholder="Contoh: sudah transfer pukul 14.20"
+            />
+          </label>
+          <label>
+            Foto bukti QRIS <em>opsional</em>
+            <input
+              type="file"
+              accept="image/*"
+              onChange={(event) => setProof(event.target.files?.[0] ?? null)}
             />
           </label>
           <button type="submit" className="button button-primary button-full" disabled={sending}>

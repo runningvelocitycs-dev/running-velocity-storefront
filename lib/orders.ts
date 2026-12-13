@@ -29,6 +29,7 @@ export type PublicOrder = {
   shipping_courier: string | null;
   shipping_service: string | null;
   shipping_insurance: boolean | null;
+  tracking_code: string | null;
   member_number: number | null;
   created_at: string;
 };
@@ -53,11 +54,34 @@ export async function fetchOrderByCode(code: string): Promise<PublicOrder | null
   return data as PublicOrder;
 }
 
+/** Upload foto bukti QRIS ke bucket payment-proofs. */
+export async function uploadPaymentProof(
+  file: File,
+): Promise<{ url: string | null; error: string | null }> {
+  if (!supabase) return { url: null, error: "Supabase belum terhubung" };
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.user) {
+    return { url: null, error: "Masuk sebagai member dulu untuk mengirim bukti." };
+  }
+  const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+  const path = `${session.user.id}/${Date.now()}.${ext}`;
+  const { error } = await supabase.storage
+    .from("payment-proofs")
+    .upload(path, file, { contentType: file.type });
+  if (error) return { url: null, error: error.message };
+  const url = supabase.storage.from("payment-proofs").getPublicUrl(path).data
+    .publicUrl;
+  return { url, error: null };
+}
+
 export async function submitPaymentConfirmation(input: {
   order_code: string;
   payer_name: string;
   amount: number;
   note: string;
+  proof_url?: string | null;
 }) {
   if (!supabase) return "Supabase belum terhubung";
   const { error } = await supabase.from("payment_confirmations").insert(input);
@@ -75,7 +99,8 @@ export async function submitPaymentConfirmation(input: {
       `ID pesanan: ${input.order_code}\n` +
       `Nama pembayar: ${input.payer_name || "-"}\n` +
       `Jumlah: ${input.amount}\n` +
-      `Catatan: ${input.note || "-"}\n\n` +
+      `Catatan: ${input.note || "-"}\n` +
+      `Bukti: ${input.proof_url || "tidak ada"}\n\n` +
       `Cek dan setujui di: ${origin}/admin`,
   });
   return null;

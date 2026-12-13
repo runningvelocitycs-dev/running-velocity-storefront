@@ -327,6 +327,24 @@ export function AdminPanel() {
     setMessage(`Invoice ${order.code} dikirim ke ${to}.`);
   }
 
+  async function deductOrderStock(order: OrderRow) {
+    const items = (order.items ?? []) as Array<{
+      name: string;
+      size: string;
+      qty: number;
+    }>;
+    for (const item of items) {
+      const product = products.find((row) => row.name === item.name);
+      if (!product) continue;
+      const stock = product.stock as Record<string, number> | null;
+      const current = stock?.[item.size] ?? 0;
+      await updateProductStock(product.id, {
+        ...(stock ?? {}),
+        [item.size]: Math.max(0, current - item.qty),
+      });
+    }
+  }
+
   async function notifyOrderStatus(
     order: OrderRow,
     status: string,
@@ -984,7 +1002,7 @@ export function AdminPanel() {
                             id={`order-tracking-${order.id}`}
                             type="text"
                             placeholder="Resi (opsional)"
-                            defaultValue=""
+                            defaultValue={order.tracking_code ?? ""}
                           />
                         </td>
                         <td>
@@ -1008,7 +1026,17 @@ export function AdminPanel() {
                                       `order-tracking-${order.id}`,
                                     ) as HTMLInputElement
                                   ).value.trim();
-                                  await updateOrderStatus(order.id, status);
+                                  await updateOrderStatus(
+                                    order.id,
+                                    status,
+                                    tracking,
+                                  );
+                                  if (
+                                    payment === "Dibayar" &&
+                                    order.payment_status !== "Dibayar"
+                                  ) {
+                                    await deductOrderStock(order);
+                                  }
                                   const error = await updateOrderPaymentStatus(
                                     order.code,
                                     payment,
@@ -1385,6 +1413,17 @@ export function AdminPanel() {
                     {new Date(payment.created_at).toLocaleString("id-ID")}
                   </p>
                   {payment.note && <p>{payment.note}</p>}
+                  {payment.proof_url && (
+                    <p>
+                      <a
+                        href={payment.proof_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                      >
+                        Lihat foto bukti QRIS
+                      </a>
+                    </p>
+                  )}
                   <p>Status: {payment.status}</p>
                 </div>
                 <button
@@ -1406,13 +1445,16 @@ export function AdminPanel() {
                         );
                         if (paidOrder) {
                           await updateOrderStatus(paidOrder.id, "Dibayar");
+                          if (paidOrder.payment_status !== "Dibayar") {
+                            await deductOrderStock(paidOrder);
+                          }
                           await sendInvoiceEmail(paidOrder);
                         }
                       }
                       setMessage(
                         error
                           ? `Gagal: ${error}`
-                          : "Pembayaran diverifikasi. Status pesanan jadi Dibayar dan invoice dikirim ke email member.",
+                          : "Pembayaran diverifikasi. Status jadi Dibayar, stok dikurangi, dan invoice dikirim ke email member.",
                       );
                       await loadAll();
                     })()

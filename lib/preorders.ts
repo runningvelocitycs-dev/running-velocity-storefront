@@ -28,7 +28,7 @@ export const PREORDER_RULE =
   `Pre-order akan diproses setelah kuota produksi ${PREORDER_QUOTA} pembeli ` +
   "per artikel terpenuhi. Sebelum kuota penuh, pembeli belum perlu membayar. " +
   "Saat kuota terpenuhi, semua pembeli wajib membayar penuh dan akan dikabari " +
-  "lewat email serta WhatsApp.";
+  "lewat email.";
 
 export type PublicPreorder = {
   code: string;
@@ -162,7 +162,16 @@ export async function savePreorder(
       email: entry.email ?? null,
       phone: entry.phone ?? null,
     });
-    if (!error) return { entry, error: null };
+    if (!error) {
+      // Jika kuota artikel sudah penuh, kirim email ke semua pembeli yang belum dikabari.
+      void supabase.functions.invoke("notify-preorder-quota", {
+        body: {
+          article: entry.article,
+          origin: typeof window !== "undefined" ? window.location.origin : "",
+        },
+      });
+      return { entry, error: null };
+    }
     return { entry: null, error: error.message };
   }
 
