@@ -1,5 +1,10 @@
 # Pasang email otomatis (Resend)
 
+> **Status:** sudah aktif. Domain `runningvelocity.com` terdaftar di Resend,
+> DNS record sudah ditambahkan, Secret `RESEND_API_KEY` dan
+> `NOTIFICATION_FROM_EMAIL` terpasang, function `send-notification` sudah
+> di-deploy dan berhasil diuji kirim ke email admin.
+
 Panduan ini untuk mengaktifkan **invoice otomatis** dan **pengingat pre-order via email**.
 Sampai selesai, tombol **Kirim invoice** di admin tetap bisa dipakai lewat email client
 (fallback `mailto`).
