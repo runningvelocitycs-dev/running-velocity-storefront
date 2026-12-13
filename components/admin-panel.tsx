@@ -36,6 +36,7 @@ import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 import { memberCode } from "@/lib/members";
 import { PREORDER_QUOTA } from "@/lib/preorders";
 import { expireUnpaidOrders } from "@/lib/orders";
+import { sendEmail } from "@/lib/notifications";
 
 type Tab =
   | "ringkasan"
@@ -237,10 +238,15 @@ export function AdminPanel() {
     setMessage(error?.message ?? `Pengingat email terkirim ke ${to}.`);
   }
 
-  async function sendInvoiceEmail(order: OrderRow, openMailClient = false) {
-    const to =
+  function orderRecipient(order: OrderRow) {
+    return (
       members.find((member) => member.member_number === order.member_number)
-        ?.email || order.customer_email;
+        ?.email || order.customer_email
+    );
+  }
+
+  async function sendInvoiceEmail(order: OrderRow, openMailClient = false) {
+    const to = orderRecipient(order);
     if (!to) {
       setMessage("Email penerima tidak ditemukan pada data member/pesanan.");
       return;
@@ -257,6 +263,38 @@ export function AdminPanel() {
       `Terima kasih sudah berbelanja di Running Velocity.`;
     const mailto = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 
+    const items = (order.items ?? []) as Array<{
+      name: string;
+      size: string;
+      qty: number;
+      price: number;
+    }>;
+    const itemRows = items
+      .map(
+        (item) =>
+          `<tr><td style="padding:8px 0;border-bottom:1px solid #eee">${item.name} · ${item.size} × ${item.qty}</td>` +
+          `<td align="right" style="padding:8px 0;border-bottom:1px solid #eee">${formatIDR(item.price * item.qty)}</td></tr>`,
+      )
+      .join("");
+    const html = `
+      <div style="font-family:Arial,sans-serif;color:#141414;max-width:560px;margin:auto">
+        <div style="background:#141414;color:#fff;padding:18px 22px;border-radius:10px">
+          <strong style="font-style:italic;font-size:22px">RUNV</strong>
+          <span style="font-size:12px;opacity:.7;margin-left:10px">Running Velocity</span>
+        </div>
+        <h2 style="margin:24px 0 6px">Invoice ${order.code}</h2>
+        <p style="color:#666;font-size:13px">Halo ${order.customer_name || "Pelari"}, pembayaran kamu sudah dikonfirmasi.</p>
+        <table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:16px">${itemRows}</table>
+        <table style="width:100%;font-size:13px;margin-top:14px">
+          <tr><td>Subtotal</td><td align="right">${formatIDR(order.subtotal)}</td></tr>
+          <tr><td>Ongkir</td><td align="right">${formatIDR(order.shipping)}</td></tr>
+          <tr><td>Diskon</td><td align="right">-${formatIDR(order.discount)}</td></tr>
+          <tr><td style="padding-top:10px"><strong>Total</strong></td><td align="right" style="padding-top:10px"><strong>${formatIDR(order.total)}</strong></td></tr>
+        </table>
+        <p style="margin:26px 0"><a href="${link}" style="display:inline-block;background:#d8f36a;color:#141414;padding:11px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Lihat &amp; cetak invoice</a></p>
+        <p style="color:#888;font-size:11px">Terima kasih sudah berbelanja di Running Velocity.</p>
+      </div>`;
+
     if (!supabase) {
       if (openMailClient) {
         window.location.href = mailto;
@@ -266,29 +304,76 @@ export function AdminPanel() {
       }
       return;
     }
-    const { error } = await supabase.functions.invoke("send-notification", {
-      body: {
-        channel: "email",
-        to,
-        name: order.customer_name || "",
-        subject,
-        message: body,
-      },
+    const error = await sendEmail({
+      to,
+      name: order.customer_name || "",
+      subject,
+      message: body,
+      html,
     });
     if (error) {
       if (openMailClient) {
         window.location.href = mailto;
         setMessage(
-          `Kirim otomatis gagal (${error.message}). Email client dibuka — silakan kirim invoice ke ${to}.`,
+          `Kirim otomatis gagal (${error}). Email client dibuka — silakan kirim invoice ke ${to}.`,
         );
       } else {
         setMessage(
-          `Invoice ${order.code} belum terkirim otomatis: ${error.message}. Buka tab Pesanan lalu klik “Kirim invoice”.`,
+          `Invoice ${order.code} belum terkirim otomatis: ${error}. Buka tab Pesanan lalu klik “Kirim invoice”.`,
         );
       }
       return;
     }
     setMessage(`Invoice ${order.code} dikirim ke ${to}.`);
+  }
+
+  async function notifyOrderStatus(
+    order: OrderRow,
+    status: string,
+    tracking: string,
+  ) {
+    const to = orderRecipient(order);
+    if (!to || !supabase) return;
+    const origin =
+      typeof window !== "undefined" ? window.location.origin : "";
+    const link = `${origin}/orders/detail?code=${encodeURIComponent(order.code)}`;
+    const detail: Record<string, string> = {
+      Dikemas:
+        "Pesanan kamu sedang dikemas dan segera diserahkan ke kurir.",
+      Dikirim:
+        `Pesanan kamu sudah dikirim.${tracking ? ` Nomor resi: ${tracking}.` : ""}`,
+      Selesai: "Pesanan kamu sudah selesai. Terima kasih sudah belanja di Running Velocity!",
+    };
+    const message =
+      `Halo ${order.customer_name || "Pelari"}, status pesanan ${order.code} berubah menjadi ${status}.\n\n` +
+      `${detail[status] ?? ""}\n\nCek detail pesanan: ${link}`;
+    await sendEmail({
+      to,
+      name: order.customer_name || "",
+      subject: `Pesanan ${order.code} — ${status}`,
+      message,
+    });
+  }
+
+  async function notifyReviewDecision(review: ReviewRow, status: string) {
+    const to = members.find(
+      (member) => member.member_number === review.member_number,
+    )?.email;
+    if (!to || !supabase) return;
+    const approved = status === "disetujui";
+    await sendEmail({
+      to,
+      name: review.author_name,
+      subject: approved
+        ? "Review kamu disetujui — Running Velocity"
+        : "Review kamu belum disetujui — Running Velocity",
+      message:
+        `Halo ${review.author_name}, review kamu untuk ${review.product_name} ` +
+        (approved
+          ? `telah disetujui dan tampil di website. Sebagai terima kasih, kamu mendapat ongkir 100% GRATIS untuk pesanan berikutnya.`
+          : `belum disetujui. Kamu bisa mengirim review lain yang sesuai ketentuan.`) +
+        `\n\nTerima kasih sudah berbagi pengalaman bersama Running Velocity.`,
+    });
   }
 
   async function loadAll() {
@@ -895,6 +980,12 @@ export function AdminPanel() {
                             <option>Dibatalkan</option>
                             <option>Kedaluwarsa</option>
                           </select>
+                          <input
+                            id={`order-tracking-${order.id}`}
+                            type="text"
+                            placeholder="Resi (opsional)"
+                            defaultValue=""
+                          />
                         </td>
                         <td>
                           <div className="admin-row-actions">
@@ -912,13 +1003,35 @@ export function AdminPanel() {
                                       `order-pay-${order.id}`,
                                     ) as HTMLSelectElement
                                   ).value;
+                                  const tracking = (
+                                    document.getElementById(
+                                      `order-tracking-${order.id}`,
+                                    ) as HTMLInputElement
+                                  ).value.trim();
                                   await updateOrderStatus(order.id, status);
                                   const error = await updateOrderPaymentStatus(
                                     order.code,
                                     payment,
                                   );
+                                  const notified =
+                                    status !== order.status &&
+                                    ["Dikemas", "Dikirim", "Selesai"].includes(
+                                      status,
+                                    );
+                                  if (notified) {
+                                    await notifyOrderStatus(
+                                      order,
+                                      status,
+                                      tracking,
+                                    );
+                                  }
                                   setMessage(
-                                    error ?? `Pesanan ${order.code} diperbarui.`,
+                                    error ??
+                                      `Pesanan ${order.code} diperbarui.${
+                                        notified
+                                          ? " Notifikasi status dikirim ke pembeli."
+                                          : ""
+                                      }`,
                                   );
                                   await loadAll();
                                 })()
@@ -1390,7 +1503,14 @@ export function AdminPanel() {
                             review.id,
                             "disetujui",
                           );
-                          setMessage(error ?? "Review disetujui.");
+                          if (!error) {
+                            await notifyReviewDecision(review, "disetujui");
+                          }
+                          setMessage(
+                            error
+                              ? `Gagal: ${error}`
+                              : "Review disetujui. Email pemberitahuan dikirim ke member.",
+                          );
                           await loadAll();
                         })()
                       }
@@ -1405,7 +1525,14 @@ export function AdminPanel() {
                             review.id,
                             "ditolak",
                           );
-                          setMessage(error ?? "Review ditolak.");
+                          if (!error) {
+                            await notifyReviewDecision(review, "ditolak");
+                          }
+                          setMessage(
+                            error
+                              ? `Gagal: ${error}`
+                              : "Review ditolak. Email pemberitahuan dikirim ke member.",
+                          );
                           await loadAll();
                         })()
                       }

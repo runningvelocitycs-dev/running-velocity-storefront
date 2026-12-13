@@ -6147,13 +6147,20 @@ img {
   color: var(--muted);
 }
 
-.admin-table select {
+.admin-table select,
+.admin-table input[type="text"] {
   max-width: 160px;
   padding: 6px 8px;
   border: 1px solid var(--line);
   border-radius: 8px;
   background: var(--paper);
   font-size: 10px;
+}
+
+.admin-table input[type="text"] {
+  display: block;
+  width: 160px;
+  margin-top: 5px;
 }
 
 .admin-row-actions {

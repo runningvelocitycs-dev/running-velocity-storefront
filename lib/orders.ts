@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { ADMIN_NOTIFICATION_EMAIL, sendEmail } from "./notifications";
 
 export type PublicOrder = {
   code: string;
@@ -60,5 +61,22 @@ export async function submitPaymentConfirmation(input: {
 }) {
   if (!supabase) return "Supabase belum terhubung";
   const { error } = await supabase.from("payment_confirmations").insert(input);
-  return error?.message ?? null;
+  if (error) return error.message;
+
+  // Beri tahu admin ada bukti pembayaran baru (jangan menggagalkan konfirmasi pembeli).
+  const origin =
+    typeof window !== "undefined" ? window.location.origin : "";
+  void sendEmail({
+    to: ADMIN_NOTIFICATION_EMAIL,
+    name: "Admin Running Velocity",
+    subject: `Bukti pembayaran baru — ${input.order_code}`,
+    message:
+      `Ada konfirmasi pembayaran baru.\n\n` +
+      `ID pesanan: ${input.order_code}\n` +
+      `Nama pembayar: ${input.payer_name || "-"}\n` +
+      `Jumlah: ${input.amount}\n` +
+      `Catatan: ${input.note || "-"}\n\n` +
+      `Cek dan setujui di: ${origin}/admin`,
+  });
+  return null;
 }
