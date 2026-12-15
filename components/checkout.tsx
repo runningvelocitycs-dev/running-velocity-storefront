@@ -17,6 +17,24 @@ const paymentMethods = [
 
 type PaymentId = (typeof paymentMethods)[number]["id"];
 
+/** Buat kode pesanan unik dengan pengecekan ke database. */
+async function generateOrderCode(): Promise<string> {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    const random =
+      typeof crypto !== "undefined" && "getRandomValues" in crypto
+        ? crypto.getRandomValues(new Uint32Array(1))[0]
+        : Math.floor(Math.random() * 1_000_000_000);
+    const code = `TPIBWV${100000 + (random % 900000)}`;
+    if (!supabase) return code;
+    const { count, error } = await supabase
+      .from("orders")
+      .select("id", { count: "exact", head: true })
+      .eq("code", code);
+    if (!error && !count) return code;
+  }
+  return `TPIBWV${Date.now().toString().slice(-6)}`;
+}
+
 import {
   shippingOrigin,
   couriers,
@@ -85,7 +103,7 @@ export function Checkout() {
     setSaveError(null);
 
     const data = new FormData(event.currentTarget);
-    const code = `TPIBWV${Math.floor(100000 + Math.random() * 900000)}`;
+    const code = await generateOrderCode();
     const order = {
       code,
       customer_name: String(data.get("name") ?? "").trim(),

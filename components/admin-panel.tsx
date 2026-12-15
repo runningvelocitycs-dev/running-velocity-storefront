@@ -31,6 +31,9 @@ import {
   type MemberRow,
   type OrderRow,
   type PreorderRow,
+  logAdminAction,
+  fetchAdminLogs,
+  type AdminLogRow,
 } from "@/lib/admin-data";
 import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 import { memberCode } from "@/lib/members";
@@ -128,6 +131,7 @@ export function AdminPanel() {
   const [members, setMembers] = useState<MemberRow[]>([]);
   const [reviews, setReviews] = useState<ReviewRow[]>([]);
   const [pageViews, setPageViews] = useState<PageViewRow[]>([]);
+  const [adminLogs, setAdminLogs] = useState<AdminLogRow[]>([]);
   const [orderStatusFilter, setOrderStatusFilter] = useState("Semua");
   const [orderDateFilter, setOrderDateFilter] = useState("Semua");
   const [paymentCode, setPaymentCode] = useState("");
@@ -325,9 +329,11 @@ export function AdminPanel() {
       return;
     }
     setMessage(`Invoice ${order.code} dikirim ke ${to}.`);
+    await logAdminAction("kirim invoice", { code: order.code, to });
   }
 
   async function deductOrderStock(order: OrderRow) {
+    if (!supabase) return;
     const items = (order.items ?? []) as Array<{
       name: string;
       size: string;
@@ -336,11 +342,10 @@ export function AdminPanel() {
     for (const item of items) {
       const product = products.find((row) => row.name === item.name);
       if (!product) continue;
-      const stock = product.stock as Record<string, number> | null;
-      const current = stock?.[item.size] ?? 0;
-      await updateProductStock(product.id, {
-        ...(stock ?? {}),
-        [item.size]: Math.max(0, current - item.qty),
+      await supabase.rpc("deduct_product_stock", {
+        p_id: product.id,
+        p_size: item.size,
+        p_qty: item.qty,
       });
     }
   }
@@ -396,7 +401,7 @@ export function AdminPanel() {
 
   async function loadAll() {
     await expireUnpaidOrders();
-    const [productResult, orderResult, preorderResult, paymentResult, memberResult, reviewResult, viewResult] =
+    const [productResult, orderResult, preorderResult, paymentResult, memberResult, reviewResult, viewResult, logResult] =
       await Promise.all([
         fetchProducts(),
         fetchOrders(),
@@ -405,6 +410,7 @@ export function AdminPanel() {
         fetchMembers(),
         fetchReviews(),
         fetchPageViews(),
+        fetchAdminLogs(),
       ]);
     setProducts(productResult);
     setOrders(orderResult.data);
@@ -413,6 +419,7 @@ export function AdminPanel() {
     setMembers(memberResult.data);
     setReviews(reviewResult.data);
     setPageViews(viewResult.data);
+    setAdminLogs(logResult.data);
     const edits: Record<string, Record<string, string>> = {};
     productResult.forEach((product) => {
       edits[product.id] = {};
@@ -680,6 +687,21 @@ export function AdminPanel() {
               </button>
             </div>
           )}
+          <div className="admin-card">
+            <div>
+              <strong>Aktivitas admin terakhir</strong>
+              {adminLogs.length === 0 ? (
+                <p>Belum ada aktivitas tercatat.</p>
+              ) : (
+                adminLogs.slice(0, 8).map((log) => (
+                  <p key={log.id}>
+                    {new Date(log.created_at).toLocaleString("id-ID")} ·{" "}
+                    {log.action} · {log.actor_email}
+                  </p>
+                ))
+              )}
+            </div>
+          </div>
         </section>
       )}
 
@@ -1053,6 +1075,11 @@ export function AdminPanel() {
                                       tracking,
                                     );
                                   }
+                                  await logAdminAction("ubah status pesanan", {
+                                    code: order.code,
+                                    status,
+                                    payment,
+                                  });
                                   setMessage(
                                     error ??
                                       `Pesanan ${order.code} diperbarui.${
@@ -1443,6 +1470,9 @@ export function AdminPanel() {
                         const paidOrder = orders.find(
                           (item) => item.code === payment.order_code,
                         );
+                        await logAdminAction("setujui pembayaran", {
+                          code: payment.order_code,
+                        });
                         if (paidOrder) {
                           await updateOrderStatus(paidOrder.id, "Dibayar");
                           if (paidOrder.payment_status !== "Dibayar") {
@@ -1547,6 +1577,9 @@ export function AdminPanel() {
                           );
                           if (!error) {
                             await notifyReviewDecision(review, "disetujui");
+                            await logAdminAction("setujui review", {
+                              product: review.product_name,
+                            });
                           }
                           setMessage(
                             error
@@ -1569,6 +1602,9 @@ export function AdminPanel() {
                           );
                           if (!error) {
                             await notifyReviewDecision(review, "ditolak");
+                            await logAdminAction("tolak review", {
+                              product: review.product_name,
+                            });
                           }
                           setMessage(
                             error

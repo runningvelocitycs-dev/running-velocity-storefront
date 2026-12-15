@@ -276,3 +276,40 @@ export async function deleteReview(id: string) {
   return error?.message ?? null;
 }
 
+export type AdminLogRow = {
+  id: number;
+  created_at: string;
+  actor_email: string;
+  action: string;
+  detail: Record<string, unknown>;
+};
+
+export async function logAdminAction(
+  action: string,
+  detail: Record<string, unknown> = {},
+) {
+  if (!supabase) return;
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.user?.email) return;
+  await supabase.from("admin_logs").insert({
+    actor_email: session.user.email,
+    action,
+    detail,
+  });
+}
+
+export async function fetchAdminLogs(): Promise<Result<AdminLogRow>> {
+  if (!supabase) return { data: [], error: "Supabase belum terhubung" };
+  const { data, error } = await supabase
+    .from("admin_logs")
+    .select("*")
+    .order("created_at", { ascending: false })
+    .limit(20);
+  return {
+    data: (data as AdminLogRow[]) ?? [],
+    error: error?.message ?? null,
+  };
+}
+
