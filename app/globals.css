@@ -6180,6 +6180,33 @@ img {
   font-size: 10px;
 }
 
+.admin-shipping-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.admin-shipping-actions button {
+  padding: 6px 9px;
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.admin-lock {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.admin-row-actions button:disabled,
+.admin-shipping-actions button:disabled,
+.admin-table select:disabled,
+.admin-table input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 
 /* Halaman legal & 404 */
 .legal-body {

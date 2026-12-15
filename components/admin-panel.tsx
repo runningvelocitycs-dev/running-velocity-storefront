@@ -350,6 +350,36 @@ export function AdminPanel() {
     }
   }
 
+  async function advanceOrderStatus(
+    order: OrderRow,
+    nextStatus: string,
+    tracking = "",
+  ) {
+    if (order.status === "Selesai") {
+      setMessage(`Pesanan ${order.code} sudah selesai dan tidak bisa diubah lagi.`);
+      return;
+    }
+    if (nextStatus === "Dikirim" && !tracking) {
+      setMessage("Isi nomor resi dulu sebelum menandai pesanan terkirim.");
+      return;
+    }
+    const error = await updateOrderStatus(order.id, nextStatus, tracking);
+    if (error) {
+      setMessage(`Gagal memperbarui pesanan: ${error}`);
+      return;
+    }
+    await notifyOrderStatus(order, nextStatus, tracking);
+    await logAdminAction("ubah status pengiriman", {
+      code: order.code,
+      status: nextStatus,
+      tracking,
+    });
+    setMessage(
+      `Pesanan ${order.code} sekarang ${nextStatus}. Notifikasi dikirim ke pembeli.`,
+    );
+    await loadAll();
+  }
+
   async function notifyOrderStatus(
     order: OrderRow,
     status: string,
@@ -916,7 +946,7 @@ export function AdminPanel() {
               onClick={() =>
                 downloadCsv(
                   "pesanan-running-velocity.csv",
-                  ["ID", "Tanggal", "Nama", "Email", "HP", "Member", "Item", "Subtotal", "Ongkir", "Diskon", "Total", "Status", "Pembayaran"],
+                  ["ID", "Tanggal", "Nama", "Email", "HP", "Member", "Item", "Subtotal", "Ongkir", "Diskon", "Total", "Status", "Pembayaran", "Resi"],
                   filteredOrders.map((order) => [
                     order.code,
                     new Date(order.created_at).toLocaleString("id-ID"),
@@ -933,6 +963,7 @@ export function AdminPanel() {
                     String(order.total),
                     order.status,
                     order.payment_status,
+                    order.tracking_code || "",
                   ]),
                 )
               }
@@ -957,6 +988,7 @@ export function AdminPanel() {
                     <th>Ongkir / Diskon</th>
                     <th>Pembayaran</th>
                     <th>Status</th>
+                    <th>Pengiriman</th>
                     <th>Aksi</th>
                   </tr>
                 </thead>
@@ -999,6 +1031,7 @@ export function AdminPanel() {
                           <select
                             defaultValue={order.payment_status}
                             id={`order-pay-${order.id}`}
+                            disabled={order.status === "Selesai"}
                           >
                             <option>Belum dibayar</option>
                             <option>Menunggu verifikasi admin</option>
@@ -1011,6 +1044,7 @@ export function AdminPanel() {
                           <select
                             defaultValue={order.status}
                             id={`order-status-${order.id}`}
+                            disabled={order.status === "Selesai"}
                           >
                             <option>Menunggu pembayaran</option>
                             <option>Dibayar</option>
@@ -1023,14 +1057,58 @@ export function AdminPanel() {
                           <input
                             id={`order-tracking-${order.id}`}
                             type="text"
-                            placeholder="Resi (opsional)"
+                            placeholder="No. resi"
                             defaultValue={order.tracking_code ?? ""}
+                            disabled={order.status === "Selesai"}
                           />
+                        </td>
+                        <td>
+                          <div className="admin-shipping-actions">
+                            {order.status === "Selesai" ? (
+                              <span className="admin-lock">Selesai · terkunci</span>
+                            ) : ["Dibatalkan", "Kedaluwarsa"].includes(
+                                order.status,
+                              ) ? (
+                              <span>-</span>
+                            ) : (
+                              <>
+                                {["Dibayar", "Dikemas"].includes(order.status) && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void advanceOrderStatus(
+                                        order,
+                                        "Dikirim",
+                                        (
+                                          document.getElementById(
+                                            `order-tracking-${order.id}`,
+                                          ) as HTMLInputElement
+                                        ).value.trim(),
+                                      )
+                                    }
+                                  >
+                                    Tandai Dikirim
+                                  </button>
+                                )}
+                                {order.status === "Dikirim" && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      void advanceOrderStatus(order, "Selesai")
+                                    }
+                                  >
+                                    Tandai Selesai
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
                         </td>
                         <td>
                           <div className="admin-row-actions">
                             <button
                               type="button"
+                              disabled={order.status === "Selesai"}
                               onClick={() =>
                                 void (async () => {
                                   const status = (
@@ -1043,14 +1121,26 @@ export function AdminPanel() {
                                       `order-pay-${order.id}`,
                                     ) as HTMLSelectElement
                                   ).value;
+                                  if (order.status === "Selesai") {
+                                    setMessage(
+                                      `Pesanan ${order.code} sudah selesai dan tidak bisa diubah lagi.`,
+                                    );
+                                    return;
+                                  }
                                   const tracking = (
                                     document.getElementById(
                                       `order-tracking-${order.id}`,
                                     ) as HTMLInputElement
                                   ).value.trim();
+                                  // Pembayaran lunas otomatis menaikkan status pesanan.
+                                  const nextStatus =
+                                    payment === "Dibayar" &&
+                                    order.status === "Menunggu pembayaran"
+                                      ? "Dibayar"
+                                      : status;
                                   await updateOrderStatus(
                                     order.id,
-                                    status,
+                                    nextStatus,
                                     tracking,
                                   );
                                   if (
@@ -1064,20 +1154,20 @@ export function AdminPanel() {
                                     payment,
                                   );
                                   const notified =
-                                    status !== order.status &&
+                                    nextStatus !== order.status &&
                                     ["Dikemas", "Dikirim", "Selesai"].includes(
-                                      status,
+                                      nextStatus,
                                     );
                                   if (notified) {
                                     await notifyOrderStatus(
                                       order,
-                                      status,
+                                      nextStatus,
                                       tracking,
                                     );
                                   }
                                   await logAdminAction("ubah status pesanan", {
                                     code: order.code,
-                                    status,
+                                    status: nextStatus,
                                     payment,
                                   });
                                   setMessage(
