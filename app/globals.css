@@ -3559,6 +3559,12 @@ img {
   color: var(--lime);
 }
 
+.y-footer-marketplace-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
 .y-footer-bottom {
   display: flex;
   flex-wrap: wrap;

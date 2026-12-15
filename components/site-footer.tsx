@@ -1,6 +1,26 @@
 import Link from "next/link";
 import { SHOPEE_URL } from "@/lib/links";
 
+function ShopeeIcon() {
+  return (
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 8h15l-1.2 11.2a2 2 0 0 1-2 1.8H7.7a2 2 0 0 1-2-1.8L4.5 8Z" />
+      <path d="M9 9V6.5a3 3 0 0 1 6 0V9" />
+      <path d="M10 13h4" />
+    </svg>
+  );
+}
+
 function MailIcon() {
   return (
     <svg
@@ -91,8 +111,6 @@ const columns = [
     title: "OUR MARKETPLACE",
     links: [
       { label: "Shopee — runningvelocity", href: SHOPEE_URL },
-      { label: "Instagram", href: "https://www.instagram.com/runningvelocity/" },
-      { label: "TikTok", href: "https://www.tiktok.com/@runningvelocity" },
     ],
   },
   {
@@ -193,15 +211,20 @@ export function SiteFooter() {
               <ul>
                 {column.links.map((link) => {
                   const external = link.href.startsWith("http");
+                  const isShopee = link.label.startsWith("Shopee");
                   return (
                     <li key={link.label}>
                       <Link
                         href={link.href}
+                        className={
+                          isShopee ? "y-footer-marketplace-link" : undefined
+                        }
                         {...(external
                           ? { target: "_blank", rel: "noopener noreferrer" }
                           : {})}
                       >
-                        {link.label}
+                        {isShopee && <ShopeeIcon />}
+                        {isShopee ? "runningvelocity" : link.label}
                       </Link>
                     </li>
                   );
