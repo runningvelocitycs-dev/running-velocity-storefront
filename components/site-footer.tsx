@@ -1,4 +1,25 @@
 import Link from "next/link";
+import { SHOPEE_URL } from "@/lib/links";
+
+function ShopeeIcon() {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4.5 8h15l-1.2 11.2a2 2 0 0 1-2 1.8H7.7a2 2 0 0 1-2-1.8L4.5 8Z" />
+      <path d="M9 9V6.5a3 3 0 0 1 6 0V9" />
+      <path d="M10 13h4" />
+    </svg>
+  );
+}
 
 function MailIcon() {
   return (
@@ -115,6 +136,7 @@ const columns = [
       { label: "Kebijakan privasi", href: "/privacy" },
       { label: "Syarat & ketentuan", href: "/terms" },
       { label: "Member", href: "/member" },
+      { label: "Shopee: runningvelocity", href: SHOPEE_URL },
       { label: "Instagram", href: "https://www.instagram.com/runningvelocity/" },
       { label: "TikTok", href: "https://www.tiktok.com/@runningvelocity" },
     ],
@@ -155,6 +177,21 @@ export function SiteFooter() {
             </span>
           </a>
 
+          <a
+            className="y-footer-contact"
+            href={SHOPEE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <span className="y-footer-icon">
+              <ShopeeIcon />
+            </span>
+            <span className="y-footer-contact-text">
+              <span className="y-footer-contact-label">Marketplace</span>
+              <span className="y-footer-contact-value">runningvelocity</span>
+            </span>
+          </a>
+
           <p className="y-footer-social-title">Media sosial</p>
           <div className="y-footer-social" aria-label="Media sosial Running Velocity">
             <a
@@ -164,6 +201,14 @@ export function SiteFooter() {
               aria-label="WhatsApp Running Velocity"
             >
               <WhatsAppIcon />
+            </a>
+            <a
+              href={SHOPEE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="Shopee Running Velocity"
+            >
+              <ShopeeIcon />
             </a>
             <a
               href="https://www.instagram.com/runningvelocity/"

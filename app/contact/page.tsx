@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ContactForm } from "@/components/contact-form";
+import { SHOPEE_URL } from "@/lib/links";
 
 export const metadata: Metadata = {
   title: "Kontak",
@@ -27,6 +28,12 @@ const channels = [
     href: "tel:+628996979955",
     note: "Senin–Sabtu, 09.00–17.00 WIB.",
   },
+  {
+    label: "Marketplace",
+    value: "runningvelocity",
+    href: SHOPEE_URL,
+    note: "Belanja langsung lewat toko resmi kami di Shopee.",
+  },
 ];
 
 export default function ContactPage() {
@@ -45,7 +52,14 @@ export default function ContactPage() {
         <div className="contact-main">
           <div className="contact-channels">
             {channels.map((channel) => (
-              <a key={channel.label} href={channel.href} className="contact-channel">
+              <a
+                key={channel.label}
+                href={channel.href}
+                className="contact-channel"
+                {...(channel.href.startsWith("http")
+                  ? { target: "_blank", rel: "noopener noreferrer" }
+                  : {})}
+              >
                 <span>{channel.label}</span>
                 <strong>{channel.value}</strong>
                 <small>{channel.note}</small>

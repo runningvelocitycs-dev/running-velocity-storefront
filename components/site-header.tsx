@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCart } from "./cart-provider";
+import { SHOPEE_URL } from "@/lib/links";
 
 function BagIcon() {
   return (
@@ -63,6 +64,14 @@ export function SiteHeader() {
           >
             Chat WA
           </a>
+          <a
+            className="y-help"
+            href={SHOPEE_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Shopee
+          </a>
           <Link href="/orders" className="y-help">
             Bantuan
           </Link>
@@ -106,6 +115,14 @@ export function SiteHeader() {
               onClick={() => setMenuOpen(false)}
             >
               Chat WhatsApp
+            </a>
+            <a
+              href={SHOPEE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setMenuOpen(false)}
+            >
+              Shopee: runningvelocity
             </a>
           </div>
         </nav>
