@@ -1563,7 +1563,7 @@ export function AdminPanel() {
                         await logAdminAction("setujui pembayaran", {
                           code: payment.order_code,
                         });
-                        if (paidOrder) {
+                        if (paidOrder && paidOrder.status !== "Selesai") {
                           await updateOrderStatus(paidOrder.id, "Dibayar");
                           if (paidOrder.payment_status !== "Dibayar") {
                             await deductOrderStock(paidOrder);
