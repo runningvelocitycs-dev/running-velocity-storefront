@@ -34,6 +34,7 @@ import {
   logAdminAction,
   fetchAdminLogs,
   type AdminLogRow,
+  markInvoiceSent,
 } from "@/lib/admin-data";
 import { fetchProducts, seedDemoProducts } from "@/lib/db-products";
 import { memberCode } from "@/lib/members";
@@ -263,6 +264,8 @@ export function AdminPanel() {
       `Halo ${order.customer_name || "Pelari"},` +
       `\n\nPembayaran pesanan ${order.code} sudah dikonfirmasi. ` +
       `Berikut invoice kamu:\n${link}\n\n` +
+      `Status pengiriman: ${order.status}\n` +
+      `No. resi: ${order.tracking_code || "-"}\n` +
       `Total: ${formatIDR(order.total)}\n` +
       `Terima kasih sudah berbelanja di Running Velocity.`;
     const mailto = `mailto:${to}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
@@ -288,6 +291,10 @@ export function AdminPanel() {
         </div>
         <h2 style="margin:24px 0 6px">Invoice ${order.code}</h2>
         <p style="color:#666;font-size:13px">Halo ${order.customer_name || "Pelari"}, pembayaran kamu sudah dikonfirmasi.</p>
+        <p style="font-size:12px;background:#f4f5f0;padding:10px 12px;border-radius:8px">
+          Status pengiriman: <strong>${order.status}</strong><br />
+          No. resi: <strong>${order.tracking_code || "-"}</strong>
+        </p>
         <table style="width:100%;font-size:13px;border-collapse:collapse;margin-top:16px">${itemRows}</table>
         <table style="width:100%;font-size:13px;margin-top:14px">
           <tr><td>Subtotal</td><td align="right">${formatIDR(order.subtotal)}</td></tr>
@@ -328,6 +335,7 @@ export function AdminPanel() {
       }
       return;
     }
+    await markInvoiceSent(order.code, to);
     setMessage(`Invoice ${order.code} dikirim ke ${to}.`);
     await logAdminAction("kirim invoice", { code: order.code, to });
   }
@@ -1028,17 +1036,9 @@ export function AdminPanel() {
                           </small>
                         </td>
                         <td>
-                          <select
-                            defaultValue={order.payment_status}
-                            id={`order-pay-${order.id}`}
-                            disabled={order.status === "Selesai"}
-                          >
-                            <option>Belum dibayar</option>
-                            <option>Menunggu verifikasi admin</option>
-                            <option>Dibayar</option>
-                            <option>Ditolak</option>
-                            <option>Kedaluwarsa</option>
-                          </select>
+                          <span className="admin-payment-badge">
+                            {order.payment_status || "-"}
+                          </span>
                         </td>
                         <td>
                           <select
@@ -1049,8 +1049,6 @@ export function AdminPanel() {
                             <option>Menunggu pembayaran</option>
                             <option>Dibayar</option>
                             <option>Dikemas</option>
-                            <option>Dikirim</option>
-                            <option>Selesai</option>
                             <option>Dibatalkan</option>
                             <option>Kedaluwarsa</option>
                           </select>
@@ -1116,11 +1114,6 @@ export function AdminPanel() {
                                       `order-status-${order.id}`,
                                     ) as HTMLSelectElement
                                   ).value;
-                                  const payment = (
-                                    document.getElementById(
-                                      `order-pay-${order.id}`,
-                                    ) as HTMLSelectElement
-                                  ).value;
                                   if (order.status === "Selesai") {
                                     setMessage(
                                       `Pesanan ${order.code} sudah selesai dan tidak bisa diubah lagi.`,
@@ -1132,26 +1125,16 @@ export function AdminPanel() {
                                       `order-tracking-${order.id}`,
                                     ) as HTMLInputElement
                                   ).value.trim();
-                                  // Pembayaran lunas otomatis menaikkan status pesanan.
+                                  // Pembayaran diverifikasi di tab Pembayaran → status ikut naik.
                                   const nextStatus =
-                                    payment === "Dibayar" &&
+                                    order.payment_status === "Dibayar" &&
                                     order.status === "Menunggu pembayaran"
                                       ? "Dibayar"
                                       : status;
-                                  await updateOrderStatus(
+                                  const error = await updateOrderStatus(
                                     order.id,
                                     nextStatus,
                                     tracking,
-                                  );
-                                  if (
-                                    payment === "Dibayar" &&
-                                    order.payment_status !== "Dibayar"
-                                  ) {
-                                    await deductOrderStock(order);
-                                  }
-                                  const error = await updateOrderPaymentStatus(
-                                    order.code,
-                                    payment,
                                   );
                                   const notified =
                                     nextStatus !== order.status &&
@@ -1168,7 +1151,6 @@ export function AdminPanel() {
                                   await logAdminAction("ubah status pesanan", {
                                     code: order.code,
                                     status: nextStatus,
-                                    payment,
                                   });
                                   setMessage(
                                     error ??
@@ -1187,14 +1169,30 @@ export function AdminPanel() {
                             {(order.payment_status === "Dibayar" ||
                               order.status === "Dibayar" ||
                               order.payment_status === "Lunas") && (
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  void sendInvoiceEmail(order, true)
-                                }
-                              >
-                                Kirim invoice
-                              </button>
+                              <>
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void sendInvoiceEmail(order, true)
+                                  }
+                                >
+                                  Kirim invoice
+                                </button>
+                                <span
+                                  className={
+                                    order.invoice_sent_at
+                                      ? "admin-invoice-ok"
+                                      : "admin-invoice-pending"
+                                  }
+                                  title={
+                                    order.invoice_sent_at
+                                      ? `Invoice terkirim ke ${order.invoice_sent_to ?? order.customer_email ?? "pembeli"}`
+                                      : "Invoice belum dikirim"
+                                  }
+                                >
+                                  {order.invoice_sent_at ? "✓" : "✗"}
+                                </span>
+                              </>
                             )}
                             <button
                               type="button"

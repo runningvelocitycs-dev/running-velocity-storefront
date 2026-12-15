@@ -81,6 +81,12 @@ export function Invoice({ code }: { code: string }) {
               })}
             </strong>
             <span className="invoice-paid">Status: {order.payment_status}</span>
+            <span className="invoice-shipping">
+              Status pengiriman: {order.status}
+            </span>
+            <span className="invoice-shipping">
+              No. resi: {order.tracking_code || "-"}
+            </span>
             {order.member_number && (
               <p>Member {memberCode(order.member_number)}</p>
             )}

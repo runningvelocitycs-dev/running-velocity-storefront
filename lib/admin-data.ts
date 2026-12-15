@@ -18,6 +18,8 @@ export type OrderRow = {
   status: string;
   payment_status: string;
   tracking_code: string | null;
+  invoice_sent_at: string | null;
+  invoice_sent_to: string | null;
   created_at: string;
 };
 
@@ -191,6 +193,15 @@ export async function updatePaymentConfirmation(id: string, status: string) {
     .from("payment_confirmations")
     .update({ status })
     .eq("id", id);
+  return error?.message ?? null;
+}
+
+export async function markInvoiceSent(code: string, to: string) {
+  if (!supabase) return "Supabase belum terhubung";
+  const { error } = await supabase
+    .from("orders")
+    .update({ invoice_sent_at: new Date().toISOString(), invoice_sent_to: to })
+    .eq("code", code);
   return error?.message ?? null;
 }
 

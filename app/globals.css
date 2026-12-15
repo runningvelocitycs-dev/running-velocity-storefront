@@ -4120,6 +4120,14 @@ img {
   font-weight: 700;
 }
 
+.invoice-meta .invoice-shipping {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--muted);
+}
+
 .invoice-table {
   width: 100%;
   border-collapse: collapse;
@@ -6178,6 +6186,38 @@ img {
 .admin-row-actions button {
   padding: 7px 10px;
   font-size: 10px;
+}
+
+.admin-payment-badge {
+  display: inline-block;
+  padding: 5px 9px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fafaf7;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.admin-invoice-ok,
+.admin-invoice-pending {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.admin-invoice-ok {
+  background: #d8f36a;
+  color: #141414;
+}
+
+.admin-invoice-pending {
+  background: #f4d7d2;
+  color: #a4362a;
 }
 
 .admin-shipping-actions {
