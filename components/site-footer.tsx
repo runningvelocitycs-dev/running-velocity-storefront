@@ -1,26 +1,6 @@
 import Link from "next/link";
 import { SHOPEE_URL } from "@/lib/links";
 
-function ShopeeIcon() {
-  return (
-    <svg
-      width="20"
-      height="20"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      <path d="M4.5 8h15l-1.2 11.2a2 2 0 0 1-2 1.8H7.7a2 2 0 0 1-2-1.8L4.5 8Z" />
-      <path d="M9 9V6.5a3 3 0 0 1 6 0V9" />
-      <path d="M10 13h4" />
-    </svg>
-  );
-}
-
 function MailIcon() {
   return (
     <svg
@@ -108,8 +88,17 @@ function TikTokIcon() {
 
 const columns = [
   {
-    title: "Koleksi",
+    title: "OUR MARKETPLACE",
     links: [
+      { label: "Shopee — runningvelocity", href: SHOPEE_URL },
+      { label: "Instagram", href: "https://www.instagram.com/runningvelocity/" },
+      { label: "TikTok", href: "https://www.tiktok.com/@runningvelocity" },
+    ],
+  },
+  {
+    title: "ALL COLLECTIONS",
+    links: [
+      { label: "Home", href: "/" },
       { label: "Semua produk", href: "/#shop" },
       { label: "Timeless Stone", href: "/?article=Timeless%20Stone#shop" },
       { label: "Olive Army", href: "/?article=Olive%20Army#shop" },
@@ -118,7 +107,7 @@ const columns = [
     ],
   },
   {
-    title: "Bantuan",
+    title: "CUSTOMER SUPPORT",
     links: [
       { label: "Cek pesanan", href: "/orders" },
       { label: "Cek pre-order", href: "/preorder-data" },
@@ -126,19 +115,10 @@ const columns = [
       { label: "FAQ", href: "/faq" },
       { label: "Cara beli", href: "/#cara" },
       { label: "Panduan ukuran", href: "/products/timeless-stone-pria" },
-    ],
-  },
-  {
-    title: "Tentang RV",
-    links: [
+      { label: "Member", href: "/member" },
       { label: "Tentang kami", href: "/about" },
-      { label: "Cara kerja", href: "/about#cerita" },
       { label: "Kebijakan privasi", href: "/privacy" },
       { label: "Syarat & ketentuan", href: "/terms" },
-      { label: "Member", href: "/member" },
-      { label: "Shopee: runningvelocity", href: SHOPEE_URL },
-      { label: "Instagram", href: "https://www.instagram.com/runningvelocity/" },
-      { label: "TikTok", href: "https://www.tiktok.com/@runningvelocity" },
     ],
   },
 ];
@@ -162,7 +142,7 @@ export function SiteFooter() {
               <MailIcon />
             </span>
             <span className="y-footer-contact-text">
-              <span className="y-footer-contact-label">Email</span>
+              <span className="y-footer-contact-label">EMAIL</span>
               <span className="y-footer-contact-value">runningvelocity.cs@gmail.com</span>
             </span>
           </a>
@@ -172,27 +152,12 @@ export function SiteFooter() {
               <PhoneIcon />
             </span>
             <span className="y-footer-contact-text">
-              <span className="y-footer-contact-label">Telepon</span>
-              <span className="y-footer-contact-value">0899 6979 955</span>
+              <span className="y-footer-contact-label">CALL US</span>
+              <span className="y-footer-contact-value">+62 899 6979 955</span>
             </span>
           </a>
 
-          <a
-            className="y-footer-contact"
-            href={SHOPEE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span className="y-footer-icon">
-              <ShopeeIcon />
-            </span>
-            <span className="y-footer-contact-text">
-              <span className="y-footer-contact-label">Marketplace</span>
-              <span className="y-footer-contact-value">runningvelocity</span>
-            </span>
-          </a>
-
-          <p className="y-footer-social-title">Media sosial</p>
+          <p className="y-footer-social-title">SOCIAL MEDIA</p>
           <div className="y-footer-social" aria-label="Media sosial Running Velocity">
             <a
               href="https://wa.me/628996979955"
@@ -202,15 +167,7 @@ export function SiteFooter() {
             >
               <WhatsAppIcon />
             </a>
-            <a
-              href={SHOPEE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="Shopee Running Velocity"
-            >
-              <ShopeeIcon />
-            </a>
-            <a
+<a
               href="https://www.instagram.com/runningvelocity/"
               target="_blank"
               rel="noopener noreferrer"
