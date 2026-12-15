@@ -7,16 +7,30 @@ function ShopeeIcon() {
       width="22"
       height="22"
       viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
       aria-hidden="true"
     >
-      <path d="M4.5 8h15l-1.2 11.2a2 2 0 0 1-2 1.8H7.7a2 2 0 0 1-2-1.8L4.5 8Z" />
-      <path d="M9 9V6.5a3 3 0 0 1 6 0V9" />
-      <path d="M10 13h4" />
+      <path
+        d="M9.2 8.6V6.9a2.8 2.8 0 0 1 5.6 0v1.7"
+        fill="none"
+        stroke="#EE4D2D"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+      <path
+        d="M4.3 8.6h15.4l-1.1 10.1a2.2 2.2 0 0 1-2.2 1.9H7.6a2.2 2.2 0 0 1-2.2-1.9L4.3 8.6Z"
+        fill="#EE4D2D"
+      />
+      <text
+        x="12"
+        y="16.9"
+        textAnchor="middle"
+        fontFamily="Arial, Helvetica, sans-serif"
+        fontSize="9"
+        fontWeight="800"
+        fill="#ffffff"
+      >
+        S
+      </text>
     </svg>
   );
 }
